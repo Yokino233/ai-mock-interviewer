@@ -1,0 +1,18 @@
+[
+  {
+    "id": "algo-001",
+    "roleCode": "python-algorithm",
+    "category": "TECHNICAL",
+    "difficulty": "MEDIUM",
+    "title": "请解释 Transformer 中的自注意力机制（Self-Attention）的计算过程，以及为什么要除以 sqrt(d_k)？",
+    "keyPoints": [
+      "通过 Q、K、V 线性投影计算点积相似度，再经 Softmax 归一化加权求和",
+      "当维度 d_k 较大时，Q 与 K 的点积方差会线性增大，导致 Softmax 进入梯度极小的饱和区",
+      "除以 sqrt(d_k) 将方差拉回 1，稳定反向传播梯度"
+    ],
+    "followUps": [
+      "Multi-Head Attention（多头注意力）相比单头带来了什么优势？",
+      "自注意力机制的时间与空间复杂度分别是多少？长文本场景下有哪些优化思路？"
+    ]
+  }
+]

@@ -1,0 +1,34 @@
+[
+  {
+    "id": "fe-001",
+    "roleCode": "web-frontend",
+    "category": "TECHNICAL",
+    "difficulty": "MEDIUM",
+    "title": "请解释浏览器的事件循环（Event Loop）机制，并说明宏任务与微任务的执行顺序。",
+    "keyPoints": [
+      "JS 单线程调用栈与任务队列模型",
+      "微任务（Promise.then、MutationObserver、queueMicrotask）在当前宏任务清空调用栈后立即全部执行",
+      "每轮微任务清空后浏览器可能触发 UI 渲染，再取下一个宏任务（setTimeout、I/O）"
+    ],
+    "followUps": [
+      "async/await 在底层是如何与微任务队列交互的？",
+      "如果微任务里不断递归产生新微任务，页面会发生什么？"
+    ]
+  },
+  {
+    "id": "fe-002",
+    "roleCode": "web-frontend",
+    "category": "SCENARIO",
+    "difficulty": "MEDIUM",
+    "title": "一个包含上万条数据的长列表页面打开卡顿且白屏时间长，你会如何系统性地排查和优化？",
+    "keyPoints": [
+      "使用 Chrome DevTools Performance / Lighthouse 定位 LCP 与长任务瓶颈",
+      "列表渲染采用虚拟列表（Virtual Scrolling）只渲染可视区域 DOM",
+      "代码分割（Route Lazy Load）、资源压缩与图片懒加载降低首屏体积",
+      "避免强制同步布局（重排/重绘），合理使用防抖节流与 Web Worker"
+    ],
+    "followUps": [
+      "虚拟列表中如果每一项高度不固定（动态高度），你会怎么计算滚动偏移量？"
+    ]
+  }
+]

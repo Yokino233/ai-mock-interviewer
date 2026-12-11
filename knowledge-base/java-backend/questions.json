@@ -1,0 +1,51 @@
+[
+  {
+    "id": "java-001",
+    "roleCode": "java-backend",
+    "category": "TECHNICAL",
+    "difficulty": "MEDIUM",
+    "title": "请结合底层数据结构，说说 ConcurrentHashMap 在 JDK 1.8 中的线程安全实现原理。",
+    "keyPoints": [
+      "底层采用 Node 数组 + 链表 + 红黑树结构",
+      "放弃 JDK 1.7 的 Segment 分段锁，改用 CAS + synchronized 锁住单个哈希桶头节点",
+      "通过 sizeCtl 控制初始化与扩容，支持多线程协助迁移（transfer）"
+    ],
+    "followUps": [
+      "为什么 JDK 1.8 要用 synchronized 替代 ReentrantLock？",
+      "如果某一个哈希桶发生扩容，其他线程正在读写该桶时会怎么处理？"
+    ]
+  },
+  {
+    "id": "java-002",
+    "roleCode": "java-backend",
+    "category": "SCENARIO",
+    "difficulty": "HARD",
+    "title": "高并发秒杀场景下，如何防止商品超卖并保证 Redis 与 MySQL 的最终一致性？",
+    "keyPoints": [
+      "Redis + Lua 脚本实现原子扣减库存，挡住绝大部分并发流量",
+      "异步消息队列削峰填谷，消费者幂等落库",
+      "数据库乐观锁（version 或 stock > 0 条件更新）兜底防超卖",
+      "延迟双删或基于 Binlog（Canal）同步保障缓存与数据库最终一致性"
+    ],
+    "followUps": [
+      "如果 Redis 扣减成功但 MQ 发送失败了，怎么避免库存少卖？",
+      "如何防止同一个用户恶意重复点击下单（幂等性设计）？"
+    ]
+  },
+  {
+    "id": "java-003",
+    "roleCode": "java-backend",
+    "category": "PROJECT",
+    "difficulty": "MEDIUM",
+    "title": "请介绍你简历中最有挑战性的后端项目：你负责了什么模块？遇到过最棘手的性能或线上问题是如何定位并解决的？",
+    "keyPoints": [
+      "使用 STAR 法则（背景、任务、行动、量化结果）清晰表达",
+      "能说出具体的排查工具（慢查询日志、EXPLAIN、Arthas、JStack 等）",
+      "给出优化前后的量化对比指标（如 RT、QPS、CPU 占用）"
+    ],
+    "followUps": [
+      "当时为什么选择这个方案而不是其他替代方案？有哪些权衡？",
+      "如果现在的流量翻 10 倍，你的架构最先崩溃的瓶颈会在哪里？"
+    ]
+  }
+]

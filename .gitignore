@@ -1,0 +1,20 @@
+# Java / Maven / IDEA
+backend/target/
+*.iml
+.idea/
+*.log
+*.class
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+.DS_Store
+
+# Local DB & Secrets
+backend/data/
+*.mv.db
+*.trace.db
+*.lock.db
+.env
+.env.local
+application-local.yml

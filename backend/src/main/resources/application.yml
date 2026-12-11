@@ -1,0 +1,29 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ai-mock-interviewer
+  datasource:
+    # 默认使用零配置本地 H2 文件数据库，本机与 ECS 零依赖即插即用；需要时可切换为 MySQL 8
+    url: jdbc:h2:file:./data/interviewer_db;AUTO_SERVER=TRUE;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+app:
+  knowledge-base-dir: ../knowledge-base
+  dashscope:
+    api-key: ${DASHSCOPE_API_KEY:}
+    chat-model: qwen-plus
+    eval-model: qwen-max
+    embedding-model: text-embedding-v3
+    asr-model: paraformer-realtime-v2
