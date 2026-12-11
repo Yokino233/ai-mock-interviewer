@@ -1,10 +1,148 @@
 <template>
-  <el-card shadow="never">
-    <template #header>历史记录与能力成长曲线（队员 B 负责）</template>
-    <el-alert
-      title="展示历次模拟面试记录列表，并用 ECharts 折线图对比同一岗位多次练习的综合分与各维度进步趋势。"
-      type="warning"
-      :closable="false"
-    />
-  </el-card>
+  <div v-loading="loading">
+    <el-card shadow="never" style="margin-bottom: 16px;">
+      <template #header>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <b>历史面试记录与能力成长曲线</b>
+          <el-select v-model="roleFilter" style="width: 220px;" @change="renderChart">
+            <el-option label="全部岗位" value="" />
+            <el-option label="Java 后端开发工程师" value="java-backend" />
+            <el-option label="Web 前端开发工程师" value="web-frontend" />
+            <el-option label="Python 算法工程师" value="python-algorithm" />
+          </el-select>
+        </div>
+      </template>
+
+      <!-- 折线对比图：综合分 + 五维分数，随时间变化 -->
+      <div v-if="filtered.length === 0" style="text-align: center; color: #909399; padding: 24px 0;">
+        该岗位暂无练习记录，去首页挑个岗位练一场吧。
+      </div>
+      <div v-else ref="lineRef" style="height: 360px;" />
+    </el-card>
+
+    <el-card shadow="never">
+      <template #header><b>历史记录列表</b></template>
+      <el-table :data="filtered" stripe>
+        <el-table-column label="面试时间" min-width="150">
+          <template #default="{ row }">{{ row.createdAt }}</template>
+        </el-table-column>
+        <el-table-column label="岗位" min-width="180">
+          <template #default="{ row }">{{ row.roleName }}</template>
+        </el-table-column>
+        <el-table-column label="会话 ID" min-width="140">
+          <template #default="{ row }">
+            <el-text size="small" type="info">{{ row.sessionId }}</el-text>
+          </template>
+        </el-table-column>
+        <el-table-column label="综合得分" width="110" sortable :sort-by="(row: ReportSummary) => row.overallScore">
+          <template #default="{ row }">
+            <el-tag :type="scoreType(row.overallScore)" effect="dark">{{ row.overallScore }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="120">
+          <template #default="{ row }">
+            <el-button size="small" type="primary" link @click="openReport(row.sessionId)">
+              查看报告
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+  </div>
 </template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import * as echarts from 'echarts'
+import type { ReportSummary } from '../api/report'
+import { listReports } from '../api/report'
+
+const router = useRouter()
+
+const loading = ref(false)
+const records = ref<ReportSummary[]>([])
+const roleFilter = ref('')
+const lineRef = ref<HTMLElement | null>(null)
+let chart: echarts.ECharts | null = null
+
+/** 岗位筛选后的记录（按时间正序，供折线图使用） */
+const filtered = computed(() => {
+  const list = roleFilter.value
+    ? records.value.filter((r) => r.roleCode === roleFilter.value)
+    : records.value
+  return [...list].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+})
+
+/** 折线系列：综合分 + 五个维度 */
+const SERIES: Array<{ key: keyof ReportSummary['dimensions'] | 'overallScore'; label: string; color: string }> = [
+  { key: 'overallScore', label: '综合得分', color: '#409eff' },
+  { key: 'technicalAccuracy', label: '技术准确性', color: '#67c23a' },
+  { key: 'knowledgeDepth', label: '知识深度', color: '#e6a23c' },
+  { key: 'logicClarity', label: '逻辑清晰度', color: '#9b59b6' },
+  { key: 'communication', label: '沟通表达', color: '#00b8d4' },
+  { key: 'roleFit', label: '岗位匹配度', color: '#f56c6c' }
+]
+
+function scoreType(score: number): 'success' | 'warning' | 'danger' {
+  if (score >= 85) return 'success'
+  if (score >= 70) return 'warning'
+  return 'danger'
+}
+
+function renderChart() {
+  if (!lineRef.value || filtered.value.length === 0) return
+  if (!chart) chart = echarts.init(lineRef.value)
+  chart.setOption({
+    tooltip: { trigger: 'axis' },
+    legend: { top: 0 },
+    grid: { left: 40, right: 24, top: 40, bottom: 30 },
+    xAxis: {
+      type: 'category',
+      data: filtered.value.map((r) => r.createdAt.slice(5, 16)),
+      axisLabel: { fontSize: 11 }
+    },
+    yAxis: {
+      type: 'value',
+      min: 50,
+      max: 100,
+      name: '分数'
+    },
+    series: SERIES.map((s) => ({
+      name: s.label,
+      type: 'line',
+      smooth: true,
+      symbolSize: 6,
+      lineStyle: { width: s.key === 'overallScore' ? 3 : 2 },
+      itemStyle: { color: s.color },
+      data: filtered.value.map((r) => (s.key === 'overallScore' ? r.overallScore : r.dimensions[s.key]))
+    }))
+  })
+}
+
+function openReport(sessionId: string) {
+  router.push(`/report/${sessionId}`)
+}
+
+function onResize() {
+  chart?.resize()
+}
+
+onMounted(async () => {
+  window.addEventListener('resize', onResize)
+  loading.value = true
+  try {
+    records.value = await listReports()
+  } finally {
+    loading.value = false
+  }
+  await new Promise((r) => setTimeout(r, 0))
+  renderChart()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
+  chart?.dispose()
+  chart = null
+})
+</script>
