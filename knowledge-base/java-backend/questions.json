@@ -47,5 +47,209 @@
       "当时为什么选择这个方案而不是其他替代方案？有哪些权衡？",
       "如果现在的流量翻 10 倍，你的架构最先崩溃的瓶颈会在哪里？"
     ]
+  },
+  {
+    "id": "java-004",
+    "roleCode": "java-backend",
+    "category": "TECHNICAL",
+    "difficulty": "HARD",
+    "title": "请说说 JVM 的运行时数据区划分，以及一次对象从创建到回收的完整生命周期。",
+    "keyPoints": [
+      "线程私有：程序计数器、虚拟机栈、本地方法栈；线程共享：堆、方法区（元空间）",
+      "对象优先在 Eden 区分配，经历 Minor GC 后存活对象进入 Survivor，达到年龄阈值（默认 15）晋升老年代",
+      "大对象直接进入老年代，动态年龄判定（Survivor 中同龄对象总和超过一半）也会触发晋升",
+      "GC Roots 可达性分析判活，常见回收器 G1 基于 Region 做可预测停顿的混合回收"
+    ],
+    "followUps": [
+      "哪些对象可以作为 GC Roots？为什么不用引用计数法？",
+      "线上出现频繁 Full GC，你会按什么顺序排查？"
+    ]
+  },
+  {
+    "id": "java-005",
+    "roleCode": "java-backend",
+    "category": "TECHNICAL",
+    "difficulty": "MEDIUM",
+    "title": "MySQL 的 InnoDB 为什么选择 B+ 树作为索引结构？谈谈聚簇索引、回表与最左前缀原则。",
+    "keyPoints": [
+      "B+ 树非叶子节点只存键值、不存数据，单页能容纳更多索引项，树高通常 3 层即可支撑千万级数据，磁盘 IO 次数少",
+      "叶子节点用双向链表串联，天然支持范围查询与排序，避免 B 树的中序遍历",
+      "聚簇索引叶子节点存放整行数据；二级索引叶子节点存放主键，查询非索引列时需要回表",
+      "联合索引遵循最左前缀原则，范围查询之后的列无法继续利用索引有序性"
+    ],
+    "followUps": [
+      "什么是覆盖索引？如何利用 EXPLAIN 中的 Extra 字段判断是否回表？",
+      "为什么建议使用自增主键而不是 UUID？"
+    ]
+  },
+  {
+    "id": "java-006",
+    "roleCode": "java-backend",
+    "category": "TECHNICAL",
+    "difficulty": "HARD",
+    "title": "请解释 InnoDB 的 MVCC 实现机制，以及它如何解决不可重复读与幻读问题。",
+    "keyPoints": [
+      "每行记录隐藏字段 DB_TRX_ID、DB_ROLL_PTR、DB_ROW_ID，配合 undo log 形成版本链",
+      "ReadView 包含 m_ids、min_trx_id、max_trx_id、creator_trx_id，通过可见性判断读取哪个版本",
+      "RC 级别每次快照读都生成新 ReadView；RR 级别在事务首次快照读时生成并复用，从而避免不可重复读",
+      "幻读由 Next-Key Lock（记录锁 + 间隙锁）在 RR 下解决，快照读靠 MVCC、当前读靠加锁"
+    ],
+    "followUps": [
+      "RR 隔离级别下还存在幻读的场景吗？请举例说明。",
+      "长事务为什么会导致 undo log 膨胀和版本链过长？"
+    ]
+  },
+  {
+    "id": "java-007",
+    "roleCode": "java-backend",
+    "category": "TECHNICAL",
+    "difficulty": "MEDIUM",
+    "title": "请讲讲 Spring IOC 与 AOP 的实现原理，以及 Bean 的完整生命周期和循环依赖的解决方式。",
+    "keyPoints": [
+      "IOC 容器通过 BeanDefinition 描述 Bean，refresh() 中完成解析、实例化、属性填充、初始化与注册",
+      "AOP 基于动态代理：有接口用 JDK Proxy，无接口用 CGLIB 生成子类；通知在 Bean 初始化后由 BeanPostProcessor 织入",
+      "生命周期关键扩展点：BeanNameAware 等 Aware 接口 → BeanPostProcessor#before → InitializingBean/init-method → AOP 代理 → BeanPostProcessor#after",
+      "单例循环依赖依靠三级缓存（singletonObjects、earlySingletonObjects、singletonFactories）提前暴露早期引用解决"
+    ],
+    "followUps": [
+      "构造器注入的循环依赖为什么无法用三级缓存解决？",
+      "BeanFactory 与 ApplicationContext 有什么区别？"
+    ]
+  },
+  {
+    "id": "java-008",
+    "roleCode": "java-backend",
+    "category": "TECHNICAL",
+    "difficulty": "MEDIUM",
+    "title": "线程池的核心参数有哪些？生产环境如何合理配置，并排查任务堆积问题？",
+    "keyPoints": [
+      "七大参数：corePoolSize、maximumPoolSize、keepAliveTime、unit、workQueue、threadFactory、handler",
+      "执行顺序：核心线程 → 阻塞队列 → 非核心线程 → 拒绝策略（AbortPolicy/CallerRunsPolicy 等）",
+      "CPU 密集型建议 N+1，IO 密集型可设 2N 以上，并依据压测结果调整；队列要有界，避免 OOM",
+      "排查堆积：看线程池监控指标（活跃线程数、队列长度、拒绝次数），结合 jstack 定位阻塞点，必要时做线程池隔离"
+    ],
+    "followUps": [
+      "为什么阿里规范不建议使用 Executors 创建线程池？",
+      "线程池中抛出异常会导致线程销毁吗？如何捕获？"
+    ]
+  },
+  {
+    "id": "java-009",
+    "roleCode": "java-backend",
+    "category": "TECHNICAL",
+    "difficulty": "MEDIUM",
+    "title": "请说明 Redis 缓存穿透、击穿、雪崩的区别与应对方案，以及 RDB 与 AOF 的取舍。",
+    "keyPoints": [
+      "穿透：查询不存在的数据，用布隆过滤器或缓存空值（短过期）拦截",
+      "击穿：热点 key 过期瞬时高并发打到 DB，用互斥锁重建或逻辑过期 + 异步刷新",
+      "雪崩：大量 key 同时失效或 Redis 宕机，用过期时间加随机值、多级缓存、集群高可用与限流降级",
+      "RDB 是快照、恢复快但可能丢数据；AOF 记录写命令、可配置 appendfsync everysec，体积大但更安全；生产常用混合持久化"
+    ],
+    "followUps": [
+      "布隆过滤器为什么会有误判？如何控制误判率？",
+      "Redis 主从切换过程中如何保证缓存一致性？"
+    ]
+  },
+  {
+    "id": "java-010",
+    "roleCode": "java-backend",
+    "category": "TECHNICAL",
+    "difficulty": "MEDIUM",
+    "title": "JDK 1.8 中 HashMap 的 put 流程是怎样的？为什么要引入红黑树，树化阈值为什么是 8？",
+    "keyPoints": [
+      "put 时先计算扰动后的 hash，定位桶；桶为空则 CAS/直接插入，否则遍历链表或红黑树，key 相同则覆盖 value",
+      "JDK 1.8 采用尾插法，避免 1.7 头插法在并发扩容时形成环形链表",
+      "链表长度达到 8 且数组容量 ≥ 64 时树化，否则先扩容；退化阈值为 6，避免频繁转换",
+      "阈值 8 基于泊松分布：链表长度到 8 的概率约为千万分之六，红黑树查询 O(log n) 可兜底极端哈希冲突"
+    ],
+    "followUps": [
+      "为什么 HashMap 容量必须是 2 的幂？",
+      "HashMap 扩容时 1.8 如何通过高位判断避免重新计算 hash？"
+    ]
+  },
+  {
+    "id": "java-011",
+    "roleCode": "java-backend",
+    "category": "SCENARIO",
+    "difficulty": "HARD",
+    "title": "分布式环境下如何实现一把可靠的分布式锁？请对比 Redis 与 ZooKeeper 方案，并说明锁超时与续期问题。",
+    "keyPoints": [
+      "Redis 方案：SET key value NX PX 加锁，value 存唯一标识保证解锁不误删，Lua 脚本原子释放",
+      "Redisson 看门狗机制自动续期，避免业务执行超时导致锁提前释放；ZooKeeper 用临时顺序节点，会话断开自动释放，天然避免死锁",
+      "Redis 主从异步复制存在锁丢失风险，可考虑 RedLock 或直接使用 ZK/etcd 强一致方案",
+      "业务侧仍需幂等兜底：唯一索引或状态机校验，不能完全依赖锁"
+    ],
+    "followUps": [
+      "RedLock 为什么存在争议？在什么场景下可以接受它的缺陷？",
+      "如果拿到锁的线程发生长时间 Full GC，锁过期后会出现什么问题？"
+    ]
+  },
+  {
+    "id": "java-012",
+    "roleCode": "java-backend",
+    "category": "SCENARIO",
+    "difficulty": "HARD",
+    "title": "使用消息队列解耦时，如何保证消息不丢失、不重复消费？",
+    "keyPoints": [
+      "生产端：本地消息表 + 定时补偿，或 RocketMQ 事务消息保证「业务落库」与「消息发送」的最终一致",
+      "Broker 端：同步刷盘 + 主从同步复制，避免单点宕机丢消息",
+      "消费端：手动 ACK，消费成功后再提交位点；失败重试并配置死信队列兜底",
+      "不重复：消费幂等设计，用业务唯一键 + 去重表或 Redis setnx，保证同一消息多次消费结果一致"
+    ],
+    "followUps": [
+      "消息顺序性如何保证？全局有序和分区有序的代价分别是什么？",
+      "消费积压严重时你会如何快速处理？"
+    ]
+  },
+  {
+    "id": "java-013",
+    "roleCode": "java-backend",
+    "category": "PROJECT",
+    "difficulty": "HARD",
+    "title": "请挑一个你做过的核心接口，讲讲它的性能优化过程：瓶颈是怎么发现的，做了哪些改造，最终指标提升了多少？",
+    "keyPoints": [
+      "先用数据说话：压测工具（JMeter/wrk）复现，结合链路追踪（SkyWalking/Arthas）定位耗时分布",
+      "常见手段：SQL 加索引与改写、批量查询替代 N+1、本地缓存/Redis 缓存、异步化与并行调用、连接池参数调优",
+      "能说清取舍：缓存一致性成本、异步带来的复杂度、分库分表带来的跨库查询问题",
+      "给出量化结果，如 P99 从 800ms 降到 120ms、QPS 提升 5 倍、DB CPU 从 90% 降到 40%"
+    ],
+    "followUps": [
+      "优化后如果数据量再涨 10 倍，你的方案会在哪里失效？",
+      "你是怎么验证优化没有引入正确性问题的？"
+    ]
+  },
+  {
+    "id": "java-014",
+    "roleCode": "java-backend",
+    "category": "BEHAVIORAL",
+    "difficulty": "MEDIUM",
+    "title": "请描述一次你处理线上故障的经历：你是如何发现、止损、定位根因并做复盘的？",
+    "keyPoints": [
+      "体现应急意识：先止损（回滚/降级/限流）再定位，避免故障面扩大",
+      "定位过程有方法：看监控告警、日志关键字、链路追踪、jstack/jmap/Arthas 逐步缩小范围",
+      "复盘要落到改进项：补充监控、增加熔断降级、完善发布流程与灰度策略，并给出负责人和截止时间",
+      "能坦承自己的责任与不足，而不是把问题归因于外部"
+    ],
+    "followUps": [
+      "如果当时你没有权限回滚，你会怎么推动决策？",
+      "这次故障之后，你个人改变最大的工作习惯是什么？"
+    ]
+  },
+  {
+    "id": "java-015",
+    "roleCode": "java-backend",
+    "category": "BEHAVIORAL",
+    "difficulty": "MEDIUM",
+    "title": "团队中对某个技术方案出现明显分歧（比如是否引入新中间件），你会如何推动达成一致？",
+    "keyPoints": [
+      "先对齐目标与约束（交付时间、团队技术栈、运维成本），避免在方案层面空对空争论",
+      "用最小可行验证说话：PoC 压测数据、成本估算、风险评估表，把主观判断变成可比较的事实",
+      "尊重决策机制：明确谁是决策人，分歧无法收敛时按流程升级，并保留少数意见记录",
+      "体现协作姿态：方案落地后不区分「谁的点子」，对结果共同负责"
+    ],
+    "followUps": [
+      "如果你的方案最终没被采纳，你会怎么执行？",
+      "举一个你说服了别人的具体例子，关键转折点是什么？"
+    ]
   }
 ]
