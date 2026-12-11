@@ -1,0 +1,34 @@
+{
+  "roles": {
+    "java-backend": {
+      "name": "Java 后端开发工程师",
+      "weights": {
+        "technicalAccuracy": 0.30,
+        "knowledgeDepth": 0.25,
+        "logicClarity": 0.20,
+        "communication": 0.10,
+        "roleFit": 0.15
+      }
+    },
+    "web-frontend": {
+      "name": "Web 前端开发工程师",
+      "weights": {
+        "technicalAccuracy": 0.25,
+        "knowledgeDepth": 0.20,
+        "logicClarity": 0.20,
+        "communication": 0.20,
+        "roleFit": 0.15
+      }
+    },
+    "python-algorithm": {
+      "name": "Python 算法工程师",
+      "weights": {
+        "technicalAccuracy": 0.30,
+        "knowledgeDepth": 0.30,
+        "logicClarity": 0.20,
+        "communication": 0.05,
+        "roleFit": 0.15
+      }
+    }
+  }
+}
