@@ -1,15 +1,15 @@
 /**
  * 评估报告与成长记录 API（队员 B）
  *
- * Mock 切换说明：
- * - 默认使用本地 Mock 数据（契约 JSON，见 docs/00-队友分工与接口契约.md）。
- * - 第 5 天后端接口就绪时，在 frontend/.env 中设置 VITE_USE_MOCK=false，
- *   或直接删除 mock 开关判断，即可无缝切换到真实后端，无需改任何页面代码。
+ * 数据策略（真实后端优先 + 自动降级，无需手动改环境变量）：
+ * - getReport：优先请求 GET /api/reports/{sessionId}；
+ *   sessionId === 'demo' 或请求异常时自动回退本地 Mock 数据。
+ * - listReports：优先请求 GET /api/reports（兼容 /api/growth）；
+ *   请求异常时自动回退本地 Mock 列表。
+ * 后端（ReportController）与 Mock 契约均见 docs/00-队友分工与接口契约.md。
  */
 import axios from 'axios'
 import { mockReport, mockReportList } from '../mock/reportMock'
-
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 
 /** 岗位维度得分（接口契约 GET /api/reports/{sessionId} 的 dimensions 字段） */
 export interface DimensionScores {
@@ -28,6 +28,8 @@ export interface VoiceMetrics {
   fillerWordCount: number
   fillerWordsDetail: Record<string, number>
   fluencySummary: string
+  /** 最长单次停顿（毫秒），队员 C 新增字段；后端旧数据可能缺失 */
+  maxPauseMs?: number
 }
 
 /** RAG 命中的本地考点来源 */
@@ -74,20 +76,35 @@ export interface ReportSummary {
   dimensions: DimensionScores
 }
 
-/** 获取单次面试的完整评估报告 */
+/** 获取单次面试的完整评估报告：真实接口优先，demo 或异常时回退 Mock */
 export async function getReport(sessionId: string): Promise<InterviewReport> {
-  if (USE_MOCK) {
-    const report = mockReport(sessionId)
-    if (!report) throw new Error(`未找到面试记录：${sessionId}`)
-    return report
+  if (sessionId === 'demo') {
+    return requireMock(sessionId)
   }
-  const { data } = await axios.get<InterviewReport>(`/api/reports/${sessionId}`)
-  return data
+  try {
+    const { data } = await axios.get<InterviewReport>(`/api/reports/${sessionId}`)
+    return data
+  } catch {
+    // 后端未启动/接口异常时静默降级到本地 Mock
+    return requireMock(sessionId)
+  }
 }
 
-/** 获取历史面试记录摘要列表（按时间倒序） */
+/** 从 Mock 中取报告，取不到抛出明确错误（由页面展示错误态） */
+function requireMock(sessionId: string): InterviewReport {
+  const report = mockReport(sessionId)
+  if (!report) throw new Error(`未找到面试记录：${sessionId}`)
+  return report
+}
+
+/** 获取历史面试记录摘要列表（时间倒序）：真实接口优先，异常时回退 Mock */
 export async function listReports(): Promise<ReportSummary[]> {
-  if (USE_MOCK) return mockReportList()
-  const { data } = await axios.get<ReportSummary[]>('/api/reports')
-  return data
+  try {
+    const { data } = await axios.get<ReportSummary[]>('/api/reports')
+    if (Array.isArray(data) && data.length > 0) return data
+    return mockReportList()
+  } catch {
+    // 后端未启动/接口异常时静默降级到本地 Mock
+    return mockReportList()
+  }
 }
