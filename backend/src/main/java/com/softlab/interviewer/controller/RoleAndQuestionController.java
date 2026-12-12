@@ -1,16 +1,13 @@
 package com.softlab.interviewer.controller;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
+import com.softlab.interviewer.model.QuestionItem;
+import com.softlab.interviewer.service.knowledge.KnowledgeBaseService;
+import com.softlab.interviewer.service.llm.DashScopeLlmService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
@@ -18,18 +15,22 @@ import java.util.Map;
 @RequestMapping("/api")
 public class RoleAndQuestionController {
 
-    private final ObjectMapper objectMapper;
+    private final KnowledgeBaseService knowledgeBaseService;
+    private final DashScopeLlmService llmService;
 
-    @Value("${app.knowledge-base-dir:../knowledge-base}")
-    private String knowledgeBaseDir;
-
-    public RoleAndQuestionController(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    public RoleAndQuestionController(KnowledgeBaseService knowledgeBaseService,
+                                     DashScopeLlmService llmService) {
+        this.knowledgeBaseService = knowledgeBaseService;
+        this.llmService = llmService;
     }
 
     @GetMapping("/health")
     public Map<String, Object> health() {
-        return Map.of("status", "UP", "service", "ai-mock-interviewer");
+        return Map.of(
+                "status", "UP",
+                "service", "ai-mock-interviewer",
+                "llmConfigured", llmService.isConfigured()
+        );
     }
 
     @GetMapping("/roles")
@@ -45,20 +46,9 @@ public class RoleAndQuestionController {
     }
 
     @GetMapping("/questions")
-    public List<Map<String, Object>> listQuestions(
+    public List<QuestionItem> listQuestions(
             @RequestParam(defaultValue = "java-backend") String roleCode,
-            @RequestParam(required = false) String category) throws IOException {
-        Path file = Path.of(knowledgeBaseDir, roleCode, "questions.json").normalize();
-        if (!Files.exists(file)) {
-            return List.of();
-        }
-        List<Map<String, Object>> all = objectMapper.readValue(
-                Files.readString(file), new TypeReference<>() {});
-        if (category == null || category.isBlank()) {
-            return all;
-        }
-        return all.stream()
-                .filter(q -> category.equalsIgnoreCase(String.valueOf(q.get("category"))))
-                .toList();
+            @RequestParam(required = false) String category) {
+        return knowledgeBaseService.getQuestions(roleCode, category);
     }
 }
