@@ -26,7 +26,8 @@ const REPORT_MAP: Record<string, InterviewReport> = {
       longPauseCount: 3,
       fillerWordCount: 5,
       fillerWordsDetail: { 然后: 3, 嗯: 2 },
-      fluencySummary: '语速适中（218字/分钟），但在追问扩容细节时出现3次超过2秒的长停顿。'
+      fluencySummary: '语速适中（218字/分钟），但在追问扩容细节时出现3次超过2秒的长停顿。',
+      maxPauseMs: 2600
     },
     strengths: [
       '对 JDK 1.8 ConcurrentHashMap 的锁粒度优化理解准确，能清晰对比分段锁差异。',
@@ -87,7 +88,8 @@ const REPORT_MAP: Record<string, InterviewReport> = {
       longPauseCount: 6,
       fillerWordCount: 11,
       fillerWordsDetail: { 然后: 6, 就是: 3, 嗯: 2 },
-      fluencySummary: '语速偏慢（175字/分钟），组织答案时出现6次长停顿，口头禅使用偏多。'
+      fluencySummary: '语速偏慢（175字/分钟），组织答案时出现6次长停顿，口头禅使用偏多。',
+      maxPauseMs: 3400
     },
     strengths: ['对 JVM 垃圾收集器的基础概念掌握扎实。'],
     weaknesses: ['对索引失效场景的枚举不完整，缺少对联合索引最左前缀原则的展开。'],

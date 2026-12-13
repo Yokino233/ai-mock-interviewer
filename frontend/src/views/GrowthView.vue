@@ -2,27 +2,35 @@
   <div v-loading="loading">
     <el-card shadow="never" style="margin-bottom: 16px;">
       <template #header>
-        <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
           <b>历史面试记录与能力成长曲线</b>
-          <el-select v-model="roleFilter" style="width: 220px;" @change="renderChart">
-            <el-option label="全部岗位" value="" />
-            <el-option label="Java 后端开发工程师" value="java-backend" />
-            <el-option label="Web 前端开发工程师" value="web-frontend" />
-            <el-option label="Python 算法工程师" value="python-algorithm" />
-          </el-select>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <el-select v-model="roleFilter" style="width: 220px;" @change="renderChart">
+              <el-option label="全部岗位" value="" />
+              <el-option label="Java 后端开发工程师" value="java-backend" />
+              <el-option label="Web 前端开发工程师" value="web-frontend" />
+              <el-option label="Python 算法工程师" value="python-algorithm" />
+            </el-select>
+            <el-button type="success" @click="goInterview">🎤 再练一场</el-button>
+          </div>
         </div>
       </template>
 
       <!-- 折线对比图：综合分 + 五维分数，随时间变化 -->
-      <div v-if="filtered.length === 0" style="text-align: center; color: #909399; padding: 24px 0;">
-        该岗位暂无练习记录，去首页挑个岗位练一场吧。
+      <div v-if="filtered.length === 0" style="padding: 16px 0;">
+        <el-empty description="该岗位还没有练习记录">
+          <el-button type="primary" @click="goInterview">🎤 去练第一场</el-button>
+        </el-empty>
       </div>
       <div v-else ref="lineRef" style="height: 360px;" />
     </el-card>
 
     <el-card shadow="never">
       <template #header><b>历史记录列表</b></template>
-      <el-table :data="filtered" stripe>
+      <el-empty v-if="filtered.length === 0" description="暂无历史记录，练完第一场就能在这里看到成长曲线">
+        <el-button type="primary" @click="goInterview">🎤 去练一场</el-button>
+      </el-empty>
+      <el-table v-else :data="filtered" stripe>
         <el-table-column label="面试时间" min-width="150">
           <template #default="{ row }">{{ row.createdAt }}</template>
         </el-table-column>
@@ -34,9 +42,14 @@
             <el-text size="small" type="info">{{ row.sessionId }}</el-text>
           </template>
         </el-table-column>
-        <el-table-column label="综合得分" width="110" sortable :sort-by="(row: ReportSummary) => row.overallScore">
+        <el-table-column label="综合得分" width="160" sortable :sort-by="(row: ReportSummary) => row.overallScore">
           <template #default="{ row }">
-            <el-tag :type="scoreType(row.overallScore)" effect="dark">{{ row.overallScore }}</el-tag>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <el-tag :type="scoreLevel(row.overallScore).type" effect="dark">{{ row.overallScore }}</el-tag>
+              <el-tag :type="scoreLevel(row.overallScore).type" effect="plain" size="small">
+                {{ scoreLevel(row.overallScore).label }}
+              </el-tag>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="120">
@@ -84,10 +97,15 @@ const SERIES: Array<{ key: keyof ReportSummary['dimensions'] | 'overallScore'; l
   { key: 'roleFit', label: '岗位匹配度', color: '#f56c6c' }
 ]
 
-function scoreType(score: number): 'success' | 'warning' | 'danger' {
-  if (score >= 85) return 'success'
-  if (score >= 70) return 'warning'
-  return 'danger'
+/** 分数等级徽章（优秀 ≥85 / 良好 70–84 / 待提升 <70） */
+function scoreLevel(score: number): { label: string; type: 'success' | 'warning' | 'danger' } {
+  if (score >= 85) return { label: '优秀', type: 'success' }
+  if (score >= 70) return { label: '良好', type: 'warning' }
+  return { label: '待提升', type: 'danger' }
+}
+
+function goInterview() {
+  router.push('/interview')
 }
 
 function renderChart() {
