@@ -27,3 +27,5 @@ app:
     eval-model: qwen-max
     embedding-model: text-embedding-v3
     asr-model: paraformer-realtime-v2
+    tts-model: cosyvoice-v2
+    tts-voice: longxiaochun_v2
