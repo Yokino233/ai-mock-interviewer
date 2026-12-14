@@ -16,6 +16,9 @@ public class InterviewReportEntity {
     @Column(length = 64)
     private String sessionId;
 
+    @Column(length = 64)
+    private String userId;
+
     @Column(nullable = false, length = 32)
     private String roleCode;
 
@@ -30,7 +33,7 @@ public class InterviewReportEntity {
     private int roleFit;
 
     @Lob
-    @Column(nullable = false, columnDefinition = "CLOB")
+    @Column(nullable = false, columnDefinition = "LONGTEXT")
     private String reportJson;
 
     @Column(nullable = false)
@@ -42,6 +45,14 @@ public class InterviewReportEntity {
 
     public void setSessionId(String sessionId) {
         this.sessionId = sessionId;
+    }
+
+    public String getUserId() {
+        return userId;
+    }
+
+    public void setUserId(String userId) {
+        this.userId = userId;
     }
 
     public String getRoleCode() {

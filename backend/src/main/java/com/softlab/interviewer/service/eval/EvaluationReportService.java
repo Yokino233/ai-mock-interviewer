@@ -12,6 +12,7 @@ import com.softlab.interviewer.model.ReportResponse;
 import com.softlab.interviewer.repository.InterviewReportRepository;
 import com.softlab.interviewer.repository.InterviewSessionRepository;
 import com.softlab.interviewer.repository.InterviewTurnRepository;
+import com.softlab.interviewer.service.auth.AuthContext;
 import com.softlab.interviewer.service.knowledge.KnowledgeBaseService;
 import com.softlab.interviewer.service.llm.DashScopeLlmService;
 import org.slf4j.Logger;
@@ -103,9 +104,10 @@ public class EvaluationReportService {
     }
 
     public List<Map<String, Object>> getGrowthHistory(String roleCode) {
+        String userId = AuthContext.getCurrentUserId();
         List<InterviewReportEntity> reports = (roleCode == null || roleCode.isBlank())
-                ? reportRepository.findAllByOrderByCreatedAtDesc()
-                : reportRepository.findByRoleCodeOrderByCreatedAtAsc(roleCode);
+                ? reportRepository.findByUserIdOrderByCreatedAtDesc(userId)
+                : reportRepository.findByUserIdAndRoleCodeOrderByCreatedAtAsc(userId, roleCode);
 
         List<Map<String, Object>> history = new ArrayList<>();
         for (InterviewReportEntity r : reports) {
@@ -385,6 +387,7 @@ public class EvaluationReportService {
         try {
             InterviewReportEntity entity = new InterviewReportEntity();
             entity.setSessionId(session.getId());
+            entity.setUserId(session.getUserId() != null ? session.getUserId() : AuthContext.getCurrentUserId());
             entity.setRoleCode(session.getRoleCode());
             entity.setRoleName(session.getRoleName());
             entity.setOverallScore(report.overallScore());

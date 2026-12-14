@@ -33,11 +33,11 @@ public class InterviewTurnEntity {
     private String questionType;
 
     @Lob
-    @Column(nullable = false, columnDefinition = "CLOB")
+    @Column(nullable = false, columnDefinition = "LONGTEXT")
     private String questionText;
 
     @Lob
-    @Column(columnDefinition = "CLOB")
+    @Column(columnDefinition = "LONGTEXT")
     private String userAnswer;
 
     @Column(length = 16)
@@ -46,11 +46,11 @@ public class InterviewTurnEntity {
     private long audioDurationMs;
 
     @Lob
-    @Column(columnDefinition = "CLOB")
+    @Column(columnDefinition = "LONGTEXT")
     private String wordTokensJson;
 
     @Lob
-    @Column(columnDefinition = "CLOB")
+    @Column(columnDefinition = "LONGTEXT")
     private String ragSourcesJson;
 
     @Column(nullable = false)

@@ -16,6 +16,9 @@ public class InterviewSessionEntity {
     @Column(length = 64)
     private String id;
 
+    @Column(length = 64)
+    private String userId;
+
     @Column(nullable = false, length = 32)
     private String roleCode;
 
@@ -26,7 +29,7 @@ public class InterviewSessionEntity {
     private String difficulty;
 
     @Lob
-    @Column(columnDefinition = "CLOB")
+    @Column(columnDefinition = "LONGTEXT")
     private String resumeText;
 
     @Column(nullable = false, length = 24)
@@ -39,7 +42,7 @@ public class InterviewSessionEntity {
     private int maxQuestions;
 
     @Lob
-    @Column(columnDefinition = "CLOB")
+    @Column(columnDefinition = "LONGTEXT")
     private String questionIdsJson;
 
     @Column(nullable = false)
@@ -53,6 +56,14 @@ public class InterviewSessionEntity {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getUserId() {
+        return userId;
+    }
+
+    public void setUserId(String userId) {
+        this.userId = userId;
     }
 
     public String getRoleCode() {
