@@ -9,38 +9,43 @@
     </el-result>
 
     <template v-else-if="report">
-      <!-- 顶部：总分卡片 + 等级徽章 + 岗位标签 -->
-      <el-card shadow="never" style="margin-bottom: 16px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <span style="font-size: 52px; font-weight: 800; line-height: 1;" :style="{ color: scoreColor(report.overallScore) }">
+      <!-- 顶部：总分卡片（深蓝科技感 hero）+ 等级徽章 + 岗位标签 -->
+      <div class="report-hero" style="margin-bottom: 16px;">
+        <div class="hero-left">
+          <div class="hero-score-row">
+            <span class="hero-score" :style="{ color: heroScoreColor(report.overallScore) }">
               {{ report.overallScore }}
             </span>
-            <div style="display: flex; flex-direction: column; gap: 4px;">
-              <span style="color: #909399; font-size: 12px;">综合得分 / 100</span>
-              <el-tag :type="scoreLevel(report.overallScore).type" effect="dark" size="large" style="width: fit-content;">
+            <div class="hero-score-meta">
+              <span class="hero-score-caption">综合得分 / 100</span>
+              <el-tag :type="scoreLevel(report.overallScore).type" effect="dark" size="large" class="hero-level">
                 {{ scoreLevel(report.overallScore).label }}
               </el-tag>
             </div>
           </div>
-          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-            <el-tag type="primary" effect="dark" size="large" round>{{ report.roleName }}</el-tag>
-            <el-tag type="info" effect="plain">{{ report.roleCode }}</el-tag>
-            <span style="color: #909399; font-size: 13px;">
-              会话 {{ report.sessionId }} · {{ report.createdAt }}
-            </span>
-            <el-button type="success" @click="goInterview">🎤 再练一场</el-button>
+          <div class="hero-title">{{ report.roleName }} · 面试评估报告</div>
+          <div class="hero-sub">
+            会话 {{ report.sessionId }} · {{ report.createdAt }}
           </div>
         </div>
-      </el-card>
+
+        <div class="hero-right">
+          <span class="hero-pill">岗位：{{ report.roleName }}</span>
+          <span class="hero-pill">方向：{{ report.roleCode }}</span>
+          <div class="hero-actions no-print">
+            <el-button class="grad-btn" type="success" @click="goInterview">🎤 再练一场</el-button>
+            <el-button class="ghost-btn" @click="printReport">🖨️ 导出 / 打印报告（PDF）</el-button>
+          </div>
+        </div>
+      </div>
 
       <el-row :gutter="16" style="margin-bottom: 16px;">
         <!-- 左侧：ECharts 五维能力雷达图 -->
         <el-col :xs="24" :md="13">
-          <el-card shadow="never" style="height: 100%;">
+          <el-card shadow="never" class="panel-card" style="height: 100%;">
             <template #header>
               <b>五维能力雷达</b>
-              <span style="font-size: 12px; color: #909399; margin-left: 8px;">满分 100</span>
+              <span style="font-size: 12px; color: #94a3b8; margin-left: 8px;">满分 100</span>
             </template>
             <div ref="radarRef" style="height: 340px;" />
           </el-card>
@@ -48,26 +53,26 @@
 
         <!-- 右侧：语音表现卡片（语速/停顿/口头禅/最长停顿） -->
         <el-col :xs="24" :md="11">
-          <el-card shadow="never" style="height: 100%;">
+          <el-card shadow="never" class="panel-card" style="height: 100%;">
             <template #header>
               <b>语音表现</b>
-              <span style="font-size: 12px; color: #909399; margin-left: 8px;">
-                总时长 {{ report.voiceMetrics.totalDurationSec }} 秒 · VoiceFeatureAnalyzer 词级时间戳
+              <span style="font-size: 12px; color: #94a3b8; margin-left: 8px;">
+                总时长 {{ report.voiceMetrics.totalDurationSec }} 秒 · 词级时间戳统计
               </span>
             </template>
             <el-row :gutter="12">
               <el-col :span="6" v-for="m in voiceStats" :key="m.label" style="margin-bottom: 12px;">
-                <div style="background: #f5f7fa; border-radius: 8px; padding: 14px 6px; text-align: center;">
+                <div class="voice-tile">
                   <div style="font-size: 15px;">{{ m.icon }}</div>
-                  <div style="font-size: 20px; font-weight: 700; color: #303133; margin-top: 4px;">
-                    {{ m.value }}<span style="font-size: 12px; color: #909399; font-weight: 400;">{{ m.unit }}</span>
+                  <div class="voice-value">
+                    {{ m.value }}<span class="voice-unit">{{ m.unit }}</span>
                   </div>
-                  <div style="font-size: 12px; color: #909399; margin-top: 2px;">{{ m.label }}</div>
+                  <div class="voice-label">{{ m.label }}</div>
                 </div>
               </el-col>
             </el-row>
             <div style="margin-bottom: 10px;">
-              <span style="font-size: 13px; color: #606266; font-weight: 600;">口头禅明细：</span>
+              <span style="font-size: 13px; color: #475569; font-weight: 600;">口头禅明细：</span>
               <el-tag
                 v-for="(count, word) in report.voiceMetrics.fillerWordsDetail"
                 :key="word"
@@ -84,10 +89,10 @@
       </el-row>
 
       <!-- 下方：逐题复盘折叠面板（含命中考点标签和改进建议） -->
-      <el-card shadow="never">
+      <el-card shadow="never" class="panel-card">
         <template #header>
           <b>逐题复盘</b>
-          <span style="font-size: 12px; color: #909399; margin-left: 8px;">
+          <span style="font-size: 12px; color: #94a3b8; margin-left: 8px;">
             共 {{ report.questionReviews.length }} 题，点击展开查看命中考点与改进建议
           </span>
         </template>
@@ -99,8 +104,8 @@
           >
             <template #title>
               <div style="display: flex; align-items: center; gap: 10px; flex: 1;">
-                <span style="color: #909399; font-size: 13px;">Q{{ i + 1 }}</span>
-                <span style="font-weight: 600; color: #303133; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                <span style="color: #94a3b8; font-size: 13px;">Q{{ i + 1 }}</span>
+                <span style="font-weight: 600; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                   {{ review.question }}
                 </span>
                 <el-tag :type="scoreLevel(review.score).type" effect="dark" size="small" style="margin-left: auto; flex-shrink: 0;">
@@ -110,21 +115,21 @@
             </template>
 
             <!-- 我的回答 -->
-            <div style="background: #f5f7fa; border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; color: #606266;">
-              <b style="color: #303133;">我的回答：</b>{{ review.userAnswer }}
+            <div style="background: #f8fafc; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; color: #475569;">
+              <b style="color: #0f172a;">我的回答：</b>{{ review.userAnswer }}
             </div>
 
             <!-- 命中考点标签 -->
             <div v-if="review.ragSources.length" style="margin-bottom: 12px;">
-              <div style="font-size: 13px; font-weight: 600; color: #303133; margin-bottom: 8px;">
+              <div style="font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 8px;">
                 📚 命中考点标签
               </div>
               <div style="display: flex; flex-wrap: wrap; gap: 8px;">
                 <el-tag
                   v-for="(src, j) in review.ragSources"
                   :key="j"
-                  type="primary"
                   effect="light"
+                  style="background: rgba(37, 99, 235, 0.1); border-color: rgba(37, 99, 235, 0.3); color: #1d4ed8;"
                 >
                   {{ src.docName }}
                 </el-tag>
@@ -132,16 +137,16 @@
               <div
                 v-for="(src, j) in review.ragSources"
                 :key="'snippet-' + j"
-                style="border-left: 3px solid #409eff; background: #ecf5ff; border-radius: 0 6px 6px 0; padding: 8px 12px; margin-top: 8px; font-size: 13px; color: #606266;"
+                style="border-left: 3px solid #2563eb; background: #eff6ff; border-radius: 0 10px 10px 0; padding: 8px 12px; margin-top: 8px; font-size: 13px; color: #475569;"
               >
                 {{ src.snippet }}
               </div>
             </div>
 
             <!-- 改进建议 -->
-            <div style="border: 1px solid #fde2e2; background: #fef0f0; border-radius: 6px; padding: 10px 12px; font-size: 13px;">
-              <b style="color: #f56c6c;">💡 改进建议：</b>
-              <span style="color: #606266;">{{ review.feedback }}</span>
+            <div style="border: 1px solid #fecaca; background: #fef2f2; border-radius: 10px; padding: 10px 12px; font-size: 13px;">
+              <b style="color: #dc2626;">💡 改进建议：</b>
+              <span style="color: #475569;">{{ review.feedback }}</span>
             </div>
           </el-collapse-item>
 
@@ -149,11 +154,11 @@
           <el-collapse-item v-if="report.suggestions.length" name="suggestions">
             <template #title>
               <div style="display: flex; align-items: center; gap: 10px;">
-                <span style="font-weight: 600; color: #303133;">📌 整体提升建议</span>
-                <span style="color: #909399; font-size: 12px;">{{ report.suggestions.length }} 条</span>
+                <span style="font-weight: 600; color: #0f172a;">📌 整体提升建议</span>
+                <span style="color: #94a3b8; font-size: 12px;">{{ report.suggestions.length }} 条</span>
               </div>
             </template>
-            <ul style="margin: 0; padding-left: 18px; color: #606266; font-size: 13px;">
+            <ul style="margin: 0; padding-left: 18px; color: #475569; font-size: 13px;">
               <li v-for="(g, i) in report.suggestions" :key="i" style="margin-bottom: 8px;">{{ g }}</li>
             </ul>
           </el-collapse-item>
@@ -219,6 +224,13 @@ function scoreColor(score: number) {
   return '#f56c6c'
 }
 
+/** hero 深蓝底上的分数颜色：优秀金色、良好浅蓝、待提升橙红 */
+function heroScoreColor(score: number) {
+  if (score >= 85) return '#fbbf24'
+  if (score >= 70) return '#93c5fd'
+  return '#fca5a5'
+}
+
 function renderRadar() {
   if (!radarRef.value || !report.value) return
   if (!chart) chart = echarts.init(radarRef.value)
@@ -227,8 +239,8 @@ function renderRadar() {
     radar: {
       indicator: dimensionTags.map((d) => ({ name: d.label, max: 100 })),
       radius: '68%',
-      axisName: { color: '#606266', fontSize: 13 },
-      splitArea: { areaStyle: { color: ['#ffffff', '#f5f7fa'] } }
+      axisName: { color: '#475569', fontSize: 13 },
+      splitArea: { areaStyle: { color: ['#ffffff', '#f8fafc'] } }
     },
     series: [
       {
@@ -238,9 +250,9 @@ function renderRadar() {
             value: dimensionTags.map((d) => report.value!.dimensions[d.key]),
             name: '本次得分',
             symbolSize: 5,
-            lineStyle: { color: '#409eff', width: 2 },
-            itemStyle: { color: '#409eff' },
-            areaStyle: { color: 'rgba(64, 158, 255, 0.25)' }
+            lineStyle: { color: '#2563eb', width: 2 },
+            itemStyle: { color: '#2563eb' },
+            areaStyle: { color: 'rgba(37, 99, 235, 0.22)' }
           }
         ]
       }
@@ -254,6 +266,11 @@ function onResize() {
 
 function goInterview() {
   router.push('/interview')
+}
+
+/** 导出 / 打印报告：调用浏览器打印对话框，另存为 PDF 即可 */
+function printReport() {
+  window.print()
 }
 
 async function load() {
@@ -286,3 +303,182 @@ onBeforeUnmount(() => {
   chart = null
 })
 </script>
+
+<style scoped>
+/* 深蓝科技感 hero 总分卡（与 HomeView 风格一致） */
+.report-hero {
+  border-radius: 18px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 52%, #1e1b4b 100%);
+  color: #f8fafc;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.16);
+  padding: 28px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.report-hero::before {
+  content: '';
+  position: absolute;
+  right: -60px;
+  top: -60px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.45) 0%, rgba(37, 99, 235, 0) 70%);
+}
+.hero-left {
+  position: relative;
+  z-index: 1;
+}
+.hero-score-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.hero-score {
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1;
+}
+.hero-score-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hero-score-caption {
+  font-size: 12px;
+  color: #94a3b8;
+}
+.hero-level {
+  width: fit-content;
+}
+.hero-title {
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.hero-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+.hero-right {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.hero-pill {
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: 12px;
+  color: #c7d2fe;
+  background: rgba(99, 102, 241, 0.22);
+  border: 1px solid rgba(129, 140, 248, 0.35);
+}
+.hero-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+/* 渐变主按钮 */
+.grad-btn {
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  border: none;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+.grad-btn:hover {
+  opacity: 0.92;
+  color: #fff;
+}
+/* 深蓝底幽灵按钮 */
+.ghost-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #e0e7ff;
+}
+.ghost-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #fff;
+}
+/* 统一 16px 圆角面板卡 */
+.panel-card {
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+/* 语音统计小块 */
+.voice-tile {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 6px;
+  text-align: center;
+}
+.voice-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 4px;
+}
+.voice-unit {
+  font-size: 12px;
+  color: #94a3b8;
+  font-weight: 400;
+}
+.voice-label {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+</style>
+
+<!-- 打印样式（全局生效，用于隐藏顶栏与按钮，导出干净 PDF） -->
+<style>
+@media print {
+  .app-header,
+  .no-print {
+    display: none !important;
+  }
+  .app-main {
+    max-width: 100%;
+    padding: 0;
+  }
+  .report-hero {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1;
+  }
+  .report-hero::before {
+    display: none;
+  }
+  .hero-title,
+  .hero-sub {
+    color: #0f172a !important;
+  }
+  .hero-sub,
+  .hero-score-caption,
+  .hero-pill,
+  .ghost-btn {
+    color: #475569 !important;
+  }
+  .hero-pill {
+    background: #f1f5f9 !important;
+    border-color: #cbd5e1 !important;
+  }
+  .el-card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+}
+</style>
