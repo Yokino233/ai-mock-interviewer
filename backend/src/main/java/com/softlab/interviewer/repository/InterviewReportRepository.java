@@ -8,4 +8,6 @@ import java.util.List;
 public interface InterviewReportRepository extends JpaRepository<InterviewReportEntity, String> {
     List<InterviewReportEntity> findAllByOrderByCreatedAtDesc();
     List<InterviewReportEntity> findByRoleCodeOrderByCreatedAtAsc(String roleCode);
+    List<InterviewReportEntity> findByUserIdOrderByCreatedAtDesc(String userId);
+    List<InterviewReportEntity> findByUserIdAndRoleCodeOrderByCreatedAtAsc(String userId, String roleCode);
 }

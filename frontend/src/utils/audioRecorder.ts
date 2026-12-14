@@ -1,3 +1,5 @@
+import { getAsrWsUrl } from './serverConfig'
+
 export interface WordToken {
   text: string
   beginTimeMs: number
@@ -47,8 +49,7 @@ export class RealtimeAsrClient {
       return
     }
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const wsUrl = `${protocol}//${window.location.host}/ws/asr`
+    const wsUrl = getAsrWsUrl()
 
     await new Promise<void>((resolve, reject) => {
       const ws = new WebSocket(wsUrl)

@@ -11,6 +11,7 @@ import com.softlab.interviewer.model.StartInterviewRequest;
 import com.softlab.interviewer.model.SubmitAnswerRequest;
 import com.softlab.interviewer.repository.InterviewSessionRepository;
 import com.softlab.interviewer.repository.InterviewTurnRepository;
+import com.softlab.interviewer.service.auth.AuthContext;
 import com.softlab.interviewer.service.knowledge.KnowledgeBaseService;
 import com.softlab.interviewer.service.knowledge.RagRetrievalService;
 import com.softlab.interviewer.service.llm.DashScopeLlmService;
@@ -79,6 +80,7 @@ public class InterviewOrchestratorService {
         String sessionId = "sess-" + UUID.randomUUID().toString().substring(0, 8);
         InterviewSessionEntity session = new InterviewSessionEntity();
         session.setId(sessionId);
+        session.setUserId(AuthContext.getCurrentUserId());
         session.setRoleCode(roleCode);
         session.setRoleName(rubric.name());
         session.setDifficulty(difficulty);
@@ -268,7 +270,7 @@ public class InterviewOrchestratorService {
     }
 
     public List<InterviewSessionEntity> listSessions() {
-        return sessionRepository.findAllByOrderByCreatedAtDesc();
+        return sessionRepository.findByUserIdOrderByCreatedAtDesc(AuthContext.getCurrentUserId());
     }
 
     private boolean shouldTriggerFollowUp(InterviewSessionEntity session,
