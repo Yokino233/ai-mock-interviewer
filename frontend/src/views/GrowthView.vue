@@ -1,17 +1,20 @@
 <template>
   <div v-loading="loading">
-    <el-card shadow="never" style="margin-bottom: 16px;">
+    <el-card shadow="never" class="growth-hero-card" style="margin-bottom: 16px;">
       <template #header>
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
-          <b>历史面试记录与能力成长曲线</b>
-          <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="growth-header">
+          <div class="growth-header-title">
+            <span class="growth-title-dot"></span>
+            历史面试记录与能力成长曲线
+          </div>
+          <div class="growth-header-actions no-print">
             <el-select v-model="roleFilter" style="width: 220px;" @change="renderChart">
               <el-option label="全部岗位" value="" />
               <el-option label="Java 后端开发工程师" value="java-backend" />
               <el-option label="Web 前端开发工程师" value="web-frontend" />
               <el-option label="Python 算法工程师" value="python-algorithm" />
             </el-select>
-            <el-button type="success" @click="goInterview">🎤 再练一场</el-button>
+            <el-button class="grad-btn" type="success" @click="goInterview">🎤 再练一场</el-button>
           </div>
         </div>
       </template>
@@ -25,7 +28,7 @@
       <div v-else ref="lineRef" style="height: 360px;" />
     </el-card>
 
-    <el-card shadow="never">
+    <el-card shadow="never" class="panel-card">
       <template #header><b>历史记录列表</b></template>
       <el-empty v-if="filtered.length === 0" description="暂无历史记录，练完第一场就能在这里看到成长曲线">
         <el-button type="primary" @click="goInterview">🎤 去练一场</el-button>
@@ -164,3 +167,59 @@ onBeforeUnmount(() => {
   chart = null
 })
 </script>
+
+<style scoped>
+/* 深蓝科技感标题卡（与全站风格一致） */
+.growth-hero-card {
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+.growth-hero-card :deep(.el-card__header) {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 52%, #1e1b4b 100%);
+  border-bottom: none;
+}
+.growth-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.growth-header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.growth-title-dot {
+  width: 8px;
+  height: 24px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #60a5fa 0%, #4f46e5 100%);
+}
+.growth-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* 统一 16px 圆角面板卡 */
+.panel-card {
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+/* 渐变主按钮 */
+.grad-btn {
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  border: none;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+.grad-btn:hover {
+  opacity: 0.92;
+  color: #fff;
+}
+</style>
