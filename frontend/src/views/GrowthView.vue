@@ -8,7 +8,7 @@
             历史面试记录与能力成长曲线
           </div>
           <div class="growth-header-actions no-print">
-            <el-select v-model="roleFilter" style="width: 220px;" @change="renderChart">
+            <el-select v-model="roleFilter" placeholder="全部岗位" style="width: 220px;" @change="onFilterChange">
               <el-option label="全部岗位" value="" />
               <el-option label="Java 后端开发工程师" value="java-backend" />
               <el-option label="Web 前端开发工程师" value="web-frontend" />
@@ -21,7 +21,7 @@
 
       <!-- 折线对比图：综合分 + 五维分数，随时间变化 -->
       <div v-if="filtered.length === 0" style="padding: 16px 0;">
-        <el-empty description="该岗位还没有练习记录">
+        <el-empty :description="roleFilter ? '该岗位还没有练习记录' : '还没有面试记录，完成第一场面试后这里会生成成长曲线'">
           <el-button type="primary" @click="goInterview">🎤 去练第一场</el-button>
         </el-empty>
       </div>
@@ -68,7 +68,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import type { ReportSummary } from '../api/report'
@@ -112,7 +112,11 @@ function goInterview() {
 }
 
 function renderChart() {
-  if (!lineRef.value || filtered.value.length === 0) return
+  if (!lineRef.value || filtered.value.length === 0) {
+    chart?.dispose()
+    chart = null
+    return
+  }
   if (!chart) chart = echarts.init(lineRef.value)
   chart.setOption({
     tooltip: { trigger: 'axis' },
@@ -145,6 +149,12 @@ function openReport(sessionId: string) {
   router.push(`/report/${sessionId}`)
 }
 
+/** 岗位筛选变化：等 v-if 渲染出图表容器后再画，空数据时 renderChart 会释放旧实例 */
+async function onFilterChange() {
+  await nextTick()
+  renderChart()
+}
+
 function onResize() {
   chart?.resize()
 }
@@ -157,7 +167,7 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-  await new Promise((r) => setTimeout(r, 0))
+  await nextTick()
   renderChart()
 })
 
