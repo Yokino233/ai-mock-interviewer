@@ -6,9 +6,11 @@ backend/target/
 *.log
 *.class
 
-# Node / Vite
+# Node / Vite / Electron
 frontend/node_modules/
 frontend/dist/
+desktop/node_modules/
+desktop/release/
 .DS_Store
 
 # Local DB & Secrets
