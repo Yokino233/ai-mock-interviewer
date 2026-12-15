@@ -169,7 +169,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import type { InterviewReport, DimensionScores } from '../api/report'
@@ -268,8 +268,33 @@ function goInterview() {
   router.push('/interview')
 }
 
-/** 导出 / 打印报告：调用浏览器打印对话框，另存为 PDF 即可 */
-function printReport() {
+/** 打印前暂存的折叠状态（打印结束后恢复） */
+let reviewsBeforePrint: string[] | null = null
+
+/** 打印前展开全部复盘与整体建议，避免只导出默认展开的第一题 */
+function expandAllForPrint() {
+  if (!report.value) return
+  reviewsBeforePrint = [...activeReviews.value]
+  const all = report.value.questionReviews.map((_, i) => String(i))
+  if (report.value.suggestions.length) all.push('suggestions')
+  activeReviews.value = all
+}
+
+/** 打印结束后恢复原来的折叠状态 */
+function restoreAfterPrint() {
+  if (reviewsBeforePrint) {
+    activeReviews.value = reviewsBeforePrint
+    reviewsBeforePrint = null
+  }
+  chart?.resize()
+}
+
+/** 导出 / 打印报告：展开所有复盘项后调起浏览器打印，另存为 PDF 即可 */
+async function printReport() {
+  if (!report.value) return
+  expandAllForPrint()
+  await nextTick()
+  chart?.resize()
   window.print()
 }
 
@@ -292,6 +317,8 @@ async function load() {
 
 onMounted(() => {
   window.addEventListener('resize', onResize)
+  window.addEventListener('beforeprint', expandAllForPrint)
+  window.addEventListener('afterprint', restoreAfterPrint)
   load()
 })
 
@@ -299,6 +326,8 @@ watch(() => route.params.sessionId, load)
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize)
+  window.removeEventListener('beforeprint', expandAllForPrint)
+  window.removeEventListener('afterprint', restoreAfterPrint)
   chart?.dispose()
   chart = null
 })
@@ -444,7 +473,15 @@ onBeforeUnmount(() => {
 
 <!-- 打印样式（全局生效，用于隐藏顶栏与按钮，导出干净 PDF） -->
 <style>
+@page {
+  margin: 12mm;
+}
 @media print {
+  html,
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   .app-header,
   .no-print {
     display: none !important;
@@ -452,6 +489,15 @@ onBeforeUnmount(() => {
   .app-main {
     max-width: 100%;
     padding: 0;
+  }
+  /* 折叠面板在打印时强制展开，保证复盘题（包括未手动点开的）都能导出 */
+  .el-collapse-item__wrap {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .el-collapse-item__arrow {
+    display: none !important;
   }
   .report-hero {
     background: #ffffff !important;
@@ -463,7 +509,8 @@ onBeforeUnmount(() => {
     display: none;
   }
   .hero-title,
-  .hero-sub {
+  .hero-sub,
+  .report-hero .hero-score {
     color: #0f172a !important;
   }
   .hero-sub,
