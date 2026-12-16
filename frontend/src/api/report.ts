@@ -92,7 +92,8 @@ export async function getReport(sessionId: string): Promise<InterviewReport> {
 
 /** 从 Mock 中取报告，取不到抛出明确错误（由页面展示错误态） */
 function requireMock(sessionId: string): InterviewReport {
-  const report = mockReport(sessionId)
+  // 顶栏导航与无参数路由用的是 'demo'，Mock 数据的键是 'sess-demo-001'
+  const report = mockReport(sessionId) ?? (sessionId === 'demo' ? mockReport('sess-demo-001') : null)
   if (!report) throw new Error(`未找到面试记录：${sessionId}`)
   return report
 }
@@ -101,7 +102,9 @@ function requireMock(sessionId: string): InterviewReport {
 export async function listReports(): Promise<ReportSummary[]> {
   try {
     const { data } = await axios.get<ReportSummary[]>('/api/reports')
-    if (Array.isArray(data) && data.length > 0) return data
+    // 空数组是合法结果（新注册账号还没有历史），不能降级成 Mock，
+    // 否则新用户会看到不属于自己的“历史记录”和成长曲线。
+    if (Array.isArray(data)) return data
     return mockReportList()
   } catch {
     // 后端未启动/接口异常时静默降级到本地 Mock
