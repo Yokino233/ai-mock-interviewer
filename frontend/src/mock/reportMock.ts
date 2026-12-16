@@ -171,9 +171,10 @@ const REPORT_LIST: ReportSummary[] = [
   }
 ]
 
-/** 按 sessionId 取完整报告，不存在返回 null */
+/** 按 sessionId 取完整报告（支持将 'demo' 映射为默认演示报告），不存在返回 null */
 export function mockReport(sessionId: string): InterviewReport | null {
-  return REPORT_MAP[sessionId] ?? null
+  const key = sessionId === 'demo' ? 'sess-demo-001' : sessionId
+  return REPORT_MAP[key] ?? null
 }
 
 /** 历史记录摘要列表（时间倒序） */
