@@ -94,6 +94,11 @@ public class EvaluationReportService {
         }
         Optional<InterviewReportEntity> existing = reportRepository.findById(sessionId);
         if (existing.isPresent()) {
+            String owner = existing.get().getUserId();
+            String currentUser = AuthContext.getCurrentUserId();
+            if (owner != null && !owner.isBlank() && !owner.equals(currentUser)) {
+                throw new IllegalArgumentException("无权查看其他用户的评估报告");
+            }
             try {
                 return objectMapper.readValue(existing.get().getReportJson(), ReportResponse.class);
             } catch (Exception e) {
@@ -349,6 +354,7 @@ public class EvaluationReportService {
         for (InterviewTurnEntity t : turns) {
             long dur = Math.max(0L, t.getAudioDurationMs());
             totalDurationMs += dur;
+            long maxEndInTurn = 0L;
             if (t.getWordTokensJson() != null && !t.getWordTokensJson().isBlank()) {
                 try {
                     List<VoiceFeatureAnalyzer.WordToken> turnTokens = objectMapper.readValue(
@@ -356,12 +362,16 @@ public class EvaluationReportService {
                     for (VoiceFeatureAnalyzer.WordToken tk : turnTokens) {
                         allTokens.add(new VoiceFeatureAnalyzer.WordToken(
                                 tk.text(), tk.beginTimeMs() + offsetMs, tk.endTimeMs() + offsetMs));
+                        maxEndInTurn = Math.max(maxEndInTurn, tk.endTimeMs());
                     }
                 } catch (Exception e) {
                     log.debug("Skipping malformed wordTokensJson on turn {}", t.getId());
                 }
             }
-            offsetMs += dur + 500L;
+            // 按本轮最后一个词的实际结束时间 + 500ms 衔接下一轮，避免把切题间隙误算为长停顿
+            if (maxEndInTurn > 0) {
+                offsetMs += maxEndInTurn + 500L;
+            }
         }
 
         if (allTokens.isEmpty()) {

@@ -1,30 +1,30 @@
 <template>
   <div class="studio-wrap">
-    <!-- 顶部深色面试舱状态栏 -->
+    <!-- 顶部编辑杂志风状态栏（全浅色铜版纸 + 群青点缀） -->
     <div class="studio-header">
       <div class="header-left">
-        <div class="live-badge" :class="{ finished: completed }">
+        <span class="live-badge" :class="{ finished: completed }">
           <span class="live-dot"></span>
-          {{ completed ? '面试已结束' : '面试进行中' }}
-        </div>
-        <div class="studio-title">{{ roleName }}</div>
+          {{ completed ? '本场已结束' : '面试进行中' }}
+        </span>
+        <h2 class="studio-title">{{ roleName }}</h2>
         <span class="progress-pill">第 {{ currentQuestionIndex }} / {{ maxQuestions }} 题</span>
         <span v-if="currentQuestionType === 'FOLLOW_UP'" class="mode-pill warn">动态深挖追问</span>
         <span v-else-if="currentQuestionType === 'RESUME'" class="mode-pill danger">简历定向深挖</span>
       </div>
 
       <div class="header-right">
-        <el-select v-model="selectedVoice" size="small" style="width: 150px;" title="切换面试官真人音色">
-          <el-option label="女声·龙小淳" value="longxiaochun" />
-          <el-option label="男声·龙诚" value="longcheng" />
-          <el-option label="架构师·龙书" value="longshu" />
-          <el-option label="女声·龙婉" value="longwan" />
+        <el-select v-model="selectedVoice" size="small" style="width: 146px;" title="切换面试官真人音色">
+          <el-option label="女声 · 龙小淳" value="longxiaochun" />
+          <el-option label="男声 · 龙诚" value="longcheng" />
+          <el-option label="架构师 · 龙书" value="longshu" />
+          <el-option label="女声 · 龙婉" value="longwan" />
         </el-select>
         <el-switch v-model="ttsEnabled" active-text="真人播报" inline-prompt />
         <el-button v-if="sessionId && !completed" type="danger" plain size="small" :loading="finishing" @click="finishInterview">
           结束并生成报告
         </el-button>
-        <el-button v-if="completed && sessionId" type="success" size="small" @click="goToReport">
+        <el-button v-if="completed && sessionId" type="primary" size="small" @click="goToReport">
           查看评估报告
         </el-button>
         <el-button size="small" @click="restartSession">重开一场</el-button>
@@ -32,26 +32,25 @@
     </div>
 
     <el-row :gutter="20" style="margin-top: 18px;">
-      <!-- 左侧：面试官状态 + 沉浸式对话流 -->
+      <!-- 左侧：面试官状态 + 访谈实录对话流 -->
       <el-col :span="15">
         <div class="chat-panel">
-          <!-- AI 面试官动态播报条 -->
           <div class="interviewer-banner">
-            <div class="avatar-wrap" :class="{ speaking: isAiSpeaking, thinking: starting || submitting }">
+            <div class="avatar-wrap" :class="{ speaking: isAiSpeaking }">
               <div class="avatar-ring"></div>
-              <div class="avatar-core">AI</div>
+              <div class="avatar-core">官</div>
             </div>
             <div class="interviewer-info">
               <div class="interviewer-name">
                 <span>AI 技术面试官</span>
-                <span class="voice-chip">CosyVoice 拟真语音</span>
+                <span class="voice-chip">CosyVoice v2 拟真语音</span>
               </div>
               <div class="interviewer-state">
-                <template v-if="starting || submitting">正在结合本地 RAG 知识库思考下一轮问题...</template>
+                <template v-if="starting || submitting">正在结合本地 RAG 知识库思索下一轮提问...</template>
                 <template v-else-if="isTtsLoading">正在合成真人语音，请稍候...</template>
-                <template v-else-if="isAiSpeaking">正在真人语音提问中，点击右侧按钮可随时打断并开始作答</template>
+                <template v-else-if="isAiSpeaking">正在语音提问中，点击右侧按钮可随时打断并作答</template>
                 <template v-else-if="isRecording">正在认真聆听你的回答...</template>
-                <template v-else>等待你作答，可随时开口或文字回复</template>
+                <template v-else>等待作答，可随时开口或文字回复</template>
               </div>
             </div>
             <div class="wave-bars" :class="{ active: isAiSpeaking }">
@@ -72,13 +71,13 @@
                   @click="speakText(msg.content)"
                   title="重听此条语音"
                 >
-                  {{ isTtsLoading && activeReplayText === msg.content ? '⏳ 合成中...' : '🔊 重播' }}
+                  {{ isTtsLoading && activeReplayText === msg.content ? '合成中...' : '重播语音' }}
                 </button>
               </div>
               <div class="chat-bubble">{{ msg.content }}</div>
 
               <div v-if="msg.ragSources && msg.ragSources.length > 0" class="rag-chips">
-                <span class="rag-label">📚 命中本地知识库：</span>
+                <span class="rag-label">命中考点：</span>
                 <el-tooltip
                   v-for="(src, sIdx) in msg.ragSources"
                   :key="sIdx"
@@ -90,6 +89,17 @@
                 </el-tooltip>
               </div>
             </div>
+
+            <div v-if="submitting" class="chat-item ai">
+              <div class="chat-meta">
+                <span class="sender-name">AI 面试官</span>
+                <span class="msg-badge info">思考中</span>
+              </div>
+              <div class="chat-bubble thinking-bubble">
+                <span>正在结合本地 RAG 考点分析你的回答</span>
+                <span class="typing-dots"><i></i><i></i><i></i></span>
+              </div>
+            </div>
           </div>
         </div>
       </el-col>
@@ -98,14 +108,13 @@
       <el-col :span="9">
         <div class="console-panel">
           <div class="console-head">
-            <span class="console-title">多模态作答控制台</span>
+            <span class="console-title">多模态作答区</span>
             <el-radio-group v-model="inputMode" size="small">
-              <el-radio-button value="VOICE">🎙️ 实时语音</el-radio-button>
-              <el-radio-button value="TEXT">⌨️ 文字模式</el-radio-button>
+              <el-radio-button value="VOICE">实时语音</el-radio-button>
+              <el-radio-button value="TEXT">文字模式</el-radio-button>
             </el-radio-group>
           </div>
 
-          <!-- 语音采集舱 -->
           <div v-if="inputMode === 'VOICE'" class="voice-stage">
             <button
               type="button"
@@ -114,14 +123,12 @@
               :disabled="completed || submitting || starting"
               @click="toggleRecording"
             >
-              <span class="mic-icon">{{ isRecording ? '⏹' : '🎙️' }}</span>
               <span class="mic-text">
                 {{ isRecording ? `正在录音 ${recordSeconds}s · 点击结束` : '点击开始语音作答' }}
               </span>
               <span class="mic-sub">阿里云 Paraformer 实时语音识别</span>
             </button>
 
-            <!-- 多柱实时麦克风音量频谱 -->
             <div class="mic-visualizer">
               <div
                 v-for="n in 16"
@@ -131,7 +138,7 @@
                   height: isRecording
                     ? `${Math.max(14, Math.min(100, volumeLevel * (0.45 + ((n * 19) % 10) / 11)))}%`
                     : '14%',
-                  opacity: isRecording ? 0.95 : 0.25
+                  opacity: isRecording ? 0.9 : 0.22
                 }"
               ></div>
             </div>
@@ -155,18 +162,31 @@
             />
           </div>
 
-          <!-- 统一可编辑回答区 -->
           <div class="editor-section">
             <div class="editor-head">
-              <span>本轮回答内容（语音识别自动写入，提交前可自由补充）</span>
-              <el-button link type="info" size="small" @click="clearAnswer" :disabled="isRecording">清空</el-button>
+              <span>本轮回答内容（语音识别自动写入）</span>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <el-button
+                  link
+                  type="primary"
+                  size="small"
+                  :loading="fillingDemo"
+                  :disabled="completed || isRecording || submitting || !sessionId"
+                  @click="fillDemoAnswer"
+                  title="演示辅助：自动填入本题高分参考回答"
+                >
+                  填入参考答
+                </el-button>
+                <el-button link type="info" size="small" @click="clearAnswer" :disabled="isRecording">清空</el-button>
+              </div>
             </div>
             <el-input
               v-model="answerText"
               type="textarea"
               :rows="7"
               :disabled="completed"
-              placeholder="点击上方麦克风直接开口作答，或在此输入你的回答内容..."
+              placeholder="点击上方按钮开口作答，或在此输入回答内容（支持 Ctrl + Enter 快捷提交）..."
+              @keydown.ctrl.enter.prevent="submitAnswer"
             />
           </div>
 
@@ -174,16 +194,16 @@
             <div class="stat-text">
               字数 <strong>{{ answerText.trim().length }}</strong>
               <template v-if="collectedWordTokens.length > 0">
-                · 已采集 <strong>{{ collectedWordTokens.length }}</strong> 个词级时间戳
+                · 词级时间戳 <strong>{{ collectedWordTokens.length }}</strong> 词
               </template>
             </div>
             <button
               type="button"
               class="submit-btn"
-              :disabled="completed || isRecording || submitting || !answerText.trim()"
+              :disabled="completed || submitting || (!answerText.trim() && !partialText.trim())"
               @click="submitAnswer"
             >
-              {{ submitting ? '面试官思考中...' : '提交本轮回答 →' }}
+              {{ submitting ? '面试官思考中...' : isRecording ? '停止并提交回答 →' : '提交本轮回答 →' }}
             </button>
           </div>
         </div>
@@ -193,11 +213,13 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
-import { ElMessage } from 'element-plus'
+import { ElLoading, ElMessage, ElMessageBox } from 'element-plus'
 import { RealtimeAsrClient, type WordToken } from '../utils/audioRecorder'
+import { cacheGeneratedReport } from '../api/report'
+import { getSavedServerUrl } from '../utils/serverConfig'
 
 interface RagSource {
   docName: string
@@ -227,6 +249,7 @@ const completed = ref(false)
 const starting = ref(false)
 const submitting = ref(false)
 const finishing = ref(false)
+const fillingDemo = ref(false)
 const ttsEnabled = ref(true)
 const selectedVoice = ref('longxiaochun')
 const isAiSpeaking = ref(false)
@@ -240,7 +263,7 @@ const inputMode = ref<'VOICE' | 'TEXT'>('VOICE')
 const isRecording = ref(false)
 const recordSeconds = ref(0)
 const volumeLevel = ref(0)
-const asrStatus = ref('点击麦克风开口作答，或随时切换文字模式')
+const asrStatus = ref('点击按钮开口作答，或随时切换文字模式')
 const asrError = ref('')
 const partialText = ref('')
 const answerText = ref('')
@@ -254,8 +277,35 @@ let ttsAbortController: AbortController | null = null
 let ttsRequestSeq = 0
 const frontendAudioCache = new Map<string, string>()
 
+watch(ttsEnabled, (enabled) => {
+  if (!enabled) {
+    stopSpeech()
+  }
+})
+
+watch(selectedVoice, () => {
+  stopSpeech()
+})
+
 onMounted(() => {
   startSession()
+})
+
+onBeforeRouteLeave(async () => {
+  const hasProgress = messages.value.some((m) => m.sender === 'user')
+  if (hasProgress && !completed.value && !finishing.value) {
+    try {
+      await ElMessageBox.confirm(
+        '当前模拟面试尚未结束，离开页面将中断本次对话进度，确定离开吗？',
+        '提示',
+        { confirmButtonText: '确认离开', cancelButtonText: '继续面试', type: 'warning' }
+      )
+      return true
+    } catch {
+      return false
+    }
+  }
+  return true
 })
 
 onBeforeUnmount(() => {
@@ -333,15 +383,9 @@ async function toggleRecording() {
     startTimer()
 
     await asrClient.start({
-      onStatus: (s) => {
-        asrStatus.value = s
-      },
-      onVolume: (v) => {
-        volumeLevel.value = v
-      },
-      onPartial: (text) => {
-        partialText.value = text
-      },
+      onStatus: (s) => { asrStatus.value = s },
+      onVolume: (v) => { volumeLevel.value = v },
+      onPartial: (text) => { partialText.value = text },
       onFinal: (text, words) => {
         partialText.value = ''
         if (text) {
@@ -376,7 +420,12 @@ function stopRecording() {
 }
 
 async function submitAnswer() {
-  if (!sessionId.value || !answerText.value.trim()) return
+  if (!sessionId.value || submitting.value) return
+  if (isRecording.value) {
+    stopRecording()
+  }
+  if (!answerText.value.trim()) return
+  stopSpeech()
   const text = answerText.value.trim()
   const mode = collectedWordTokens.value.length > 0 || audioDurationMs.value > 0 ? 'VOICE' : 'TEXT'
 
@@ -386,9 +435,9 @@ async function submitAnswer() {
     badge: mode === 'VOICE' ? `语音作答 ${Math.max(1, Math.round(audioDurationMs.value / 1000))}s` : '文字作答',
     badgeType: 'info'
   })
+  submitting.value = true
   scrollToBottom()
 
-  submitting.value = true
   try {
     const { data } = await axios.post(`/api/interviews/${sessionId.value}/answer`, {
       answerText: text,
@@ -433,15 +482,33 @@ async function submitAnswer() {
 
 async function finishInterview() {
   if (!sessionId.value) return
+  if (isRecording.value) {
+    stopRecording()
+  }
+  stopSpeech()
+  const hasUserAnswer = messages.value.some((m) => m.sender === 'user')
+  if (!hasUserAnswer && !completed.value) {
+    ElMessage.warning('请至少回答 1 道题后再生成评估报告哦')
+    return
+  }
   finishing.value = true
+  const loadingOverlay = ElLoading.service({
+    lock: true,
+    text: '正在结合本地 RAG 考点与语音特征生成五维评估报告，约需 3–5 秒...',
+    background: 'rgba(248, 246, 240, 0.86)'
+  })
   try {
-    await axios.post(`/api/interviews/${sessionId.value}/finish`)
+    const { data } = await axios.post(`/api/interviews/${sessionId.value}/finish`, {}, { timeout: 30000 })
+    if (data && data.sessionId) {
+      cacheGeneratedReport(data)
+    }
     completed.value = true
     ElMessage.success('多维度评估报告已生成！')
     router.push(`/report/${sessionId.value}`)
   } catch (err: any) {
-    ElMessage.error(err?.response?.data?.error || '生成评估报告失败')
+    ElMessage.error(err?.response?.data?.error || '生成评估报告失败，请稍后重试')
   } finally {
+    loadingOverlay.close()
     finishing.value = false
   }
 }
@@ -465,6 +532,21 @@ function clearAnswer() {
   collectedWordTokens.value = []
 }
 
+async function fillDemoAnswer() {
+  if (!sessionId.value || completed.value || fillingDemo.value) return
+  fillingDemo.value = true
+  try {
+    const { data } = await axios.get<{ answer?: string }>(`/api/interviews/${sessionId.value}/demo-answer`, { timeout: 15000 })
+    if (data?.answer) {
+      answerText.value = data.answer
+    }
+  } catch (err: any) {
+    ElMessage.error(err?.response?.data?.error || '获取参考回答失败')
+  } finally {
+    fillingDemo.value = false
+  }
+}
+
 function startTimer() {
   stopTimer()
   timerHandle = window.setInterval(() => {
@@ -479,99 +561,69 @@ function stopTimer() {
   }
 }
 
-/**
- * 优先调用后端阿里云百炼 CosyVoice v2 神经拟真语音合成；
- * 使用 AbortController + 请求序号严格防止连点重叠发声，并缓存已合成音频实现 0ms 重播。
- */
-async function speakText(text: string) {
+function speakText(text: string) {
   if (!ttsEnabled.value || !text) return
   stopSpeech()
 
   const reqId = ++ttsRequestSeq
   const voice = selectedVoice.value
-  const cacheKey = `${voice}::${text}`
-  const cachedUrl = frontendAudioCache.get(cacheKey)
-
-  if (cachedUrl) {
-    playAudioUrl(cachedUrl, reqId)
-    return
-  }
+  const cleanText = text.trim().slice(0, 600)
+  const base = getSavedServerUrl()
+  const streamUrl = `${base}/api/tts/stream?voice=${encodeURIComponent(voice)}&text=${encodeURIComponent(cleanText)}`
 
   isTtsLoading.value = true
   activeReplayText.value = text
-  const controller = new AbortController()
-  ttsAbortController = controller
 
-  try {
-    const resp = await axios.post(
-      '/api/tts/speak',
-      { text, voice },
-      { responseType: 'blob', timeout: 15000, signal: controller.signal }
-    )
+  const audio = new Audio()
+  audio.preload = 'none'
+  audio.src = streamUrl
+  currentAudio = audio
+
+  audio.onplaying = () => {
     if (reqId !== ttsRequestSeq) return
-
-    if (resp.status === 200 && resp.data && resp.data.size > 0) {
-      const url = URL.createObjectURL(resp.data)
-      if (frontendAudioCache.size > 30) {
-        const firstKey = frontendAudioCache.keys().next().value
-        if (firstKey) {
-          const oldUrl = frontendAudioCache.get(firstKey)
-          if (oldUrl) URL.revokeObjectURL(oldUrl)
-          frontendAudioCache.delete(firstKey)
-        }
-      }
-      frontendAudioCache.set(cacheKey, url)
-      isTtsLoading.value = false
-      activeReplayText.value = ''
-      playAudioUrl(url, reqId)
-      return
-    }
-  } catch (err: any) {
-    if (axios.isCancel(err) || err?.name === 'CanceledError' || reqId !== ttsRequestSeq) {
-      return
-    }
-  } finally {
-    if (reqId === ttsRequestSeq) {
-      isTtsLoading.value = false
-      activeReplayText.value = ''
-    }
+    isTtsLoading.value = false
+    activeReplayText.value = ''
+    isAiSpeaking.value = true
   }
 
-  if (reqId !== ttsRequestSeq) return
+  audio.onended = () => {
+    if (reqId !== ttsRequestSeq) return
+    isTtsLoading.value = false
+    activeReplayText.value = ''
+    isAiSpeaking.value = false
+  }
 
-  // 降级：浏览器内置语音合成
+  audio.onerror = () => {
+    if (reqId !== ttsRequestSeq) return
+    isTtsLoading.value = false
+    activeReplayText.value = ''
+    isAiSpeaking.value = false
+    fallbackBrowserSpeak(cleanText, reqId)
+  }
+
+  audio.play().catch(() => {
+    if (reqId !== ttsRequestSeq) return
+    isTtsLoading.value = false
+    activeReplayText.value = ''
+    isAiSpeaking.value = false
+    fallbackBrowserSpeak(cleanText, reqId)
+  })
+}
+
+function fallbackBrowserSpeak(text: string, reqId: number) {
+  if (reqId !== ttsRequestSeq || !ttsEnabled.value) return
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       const utter = new SpeechSynthesisUtterance(text)
       utter.lang = 'zh-CN'
       utter.rate = 1.05
-      utter.onstart = () => {
-        if (reqId === ttsRequestSeq) isAiSpeaking.value = true
-      }
-      utter.onend = () => {
-        if (reqId === ttsRequestSeq) isAiSpeaking.value = false
-      }
+      utter.onstart = () => { if (reqId === ttsRequestSeq) isAiSpeaking.value = true }
+      utter.onend = () => { if (reqId === ttsRequestSeq) isAiSpeaking.value = false }
       window.speechSynthesis.speak(utter)
     } catch {
       isAiSpeaking.value = false
     }
   }
-}
-
-function playAudioUrl(url: string, reqId: number) {
-  if (reqId !== ttsRequestSeq) return
-  const audio = new Audio(url)
-  currentAudio = audio
-  isAiSpeaking.value = true
-  audio.onended = () => {
-    if (reqId === ttsRequestSeq) isAiSpeaking.value = false
-  }
-  audio.onerror = () => {
-    if (reqId === ttsRequestSeq) isAiSpeaking.value = false
-  }
-  audio.play().catch(() => {
-    if (reqId === ttsRequestSeq) isAiSpeaking.value = false
-  })
 }
 
 function stopSpeech() {
@@ -580,20 +632,15 @@ function stopSpeech() {
   activeReplayText.value = ''
   isAiSpeaking.value = false
   if (ttsAbortController) {
-    try {
-      ttsAbortController.abort()
-    } catch {
-      // ignore
-    }
+    try { ttsAbortController.abort() } catch {}
     ttsAbortController = null
   }
   if (currentAudio) {
     try {
       currentAudio.pause()
-      currentAudio.currentTime = 0
-    } catch {
-      // ignore
-    }
+      currentAudio.removeAttribute('src')
+      currentAudio.load()
+    } catch {}
     currentAudio = null
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -611,16 +658,16 @@ async function scrollToBottom() {
 
 <style scoped>
 .studio-header {
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-  color: #f8fafc;
+  background: var(--paper-pure);
+  border: 1px solid var(--paper-border);
+  border-top: 3px solid var(--cobalt);
+  border-radius: 6px;
   padding: 14px 20px;
-  border-radius: 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
 }
 .header-left,
 .header-right {
@@ -635,52 +682,59 @@ async function scrollToBottom() {
   gap: 6px;
   font-size: 12px;
   font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.18);
-  color: #6ee7b7;
+  padding: 3px 10px;
+  border-radius: 3px;
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  color: #15803D;
 }
 .live-badge.finished {
-  background: rgba(148, 163, 184, 0.2);
-  color: #cbd5e1;
+  background: var(--paper-subtle);
+  border-color: var(--paper-border);
+  color: var(--ink-secondary);
 }
 .live-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: currentColor;
 }
 .studio-title {
-  font-size: 16px;
-  font-weight: 700;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 18px;
+  color: var(--ink-primary);
 }
 .progress-pill {
   font-size: 12px;
+  font-weight: 600;
   padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(59, 130, 246, 0.22);
-  color: #93c5fd;
+  border-radius: 3px;
+  background: var(--cobalt-soft);
+  color: var(--cobalt);
 }
 .mode-pill {
   font-size: 12px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 3px;
   font-weight: 600;
 }
 .mode-pill.warn {
-  background: rgba(245, 158, 11, 0.22);
-  color: #fcd34d;
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  color: #B45309;
 }
 .mode-pill.danger {
-  background: rgba(244, 63, 94, 0.22);
-  color: #fda4af;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #B91C1C;
 }
 .chat-panel,
 .console-panel {
-  background: #ffffff;
-  border-radius: 18px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+  background: var(--paper-pure);
+  border-radius: 6px;
+  border: 1px solid var(--paper-border);
   overflow: hidden;
 }
 .interviewer-banner {
@@ -688,25 +742,26 @@ async function scrollToBottom() {
   align-items: center;
   gap: 14px;
   padding: 14px 20px;
-  background: linear-gradient(90deg, #eff6ff 0%, #f5f3ff 100%);
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--paper-card);
+  border-bottom: 1px solid var(--paper-border);
 }
 .avatar-wrap {
   position: relative;
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   flex-shrink: 0;
 }
 .avatar-core {
   position: relative;
   z-index: 2;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-  color: #ffffff;
-  font-weight: 800;
-  font-size: 16px;
+  width: 42px;
+  height: 42px;
+  border-radius: 4px;
+  background: var(--cobalt);
+  color: #F8F6F0;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 19px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -714,8 +769,8 @@ async function scrollToBottom() {
 .avatar-ring {
   position: absolute;
   inset: -4px;
-  border-radius: 18px;
-  border: 2px solid rgba(79, 70, 229, 0.45);
+  border-radius: 6px;
+  border: 1.5px solid var(--cobalt);
   opacity: 0;
 }
 .avatar-wrap.speaking .avatar-ring {
@@ -723,8 +778,8 @@ async function scrollToBottom() {
   animation: pulseRing 1.4s infinite ease-out;
 }
 @keyframes pulseRing {
-  0% { transform: scale(0.95); opacity: 0.9; }
-  100% { transform: scale(1.22); opacity: 0; }
+  0% { transform: scale(0.95); opacity: 0.85; }
+  100% { transform: scale(1.18); opacity: 0; }
 }
 .interviewer-info {
   flex: 1;
@@ -733,36 +788,37 @@ async function scrollToBottom() {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 700;
-  font-size: 14.5px;
-  color: #0f172a;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 15px;
+  color: var(--ink-primary);
 }
 .voice-chip {
+  font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(79, 70, 229, 0.12);
-  color: #4f46e5;
+  border-radius: 3px;
+  background: var(--cobalt-soft);
+  color: var(--cobalt);
 }
 .interviewer-state {
-  font-size: 12px;
-  color: #64748b;
+  font-size: 12.5px;
+  color: var(--ink-muted);
   margin-top: 2px;
 }
 .wave-bars {
   display: flex;
   align-items: center;
   gap: 3px;
-  height: 22px;
+  height: 20px;
 }
 .wave-bars span {
   width: 3px;
-  height: 6px;
-  border-radius: 3px;
-  background: #6366f1;
-  opacity: 0.3;
-  transition: height 0.2s ease;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--cobalt);
+  opacity: 0.25;
 }
 .wave-bars.active span {
   opacity: 1;
@@ -773,16 +829,17 @@ async function scrollToBottom() {
 .wave-bars.active span:nth-child(4) { animation-delay: 0.45s; }
 .wave-bars.active span:nth-child(5) { animation-delay: 0.6s; }
 @keyframes soundWave {
-  0%, 100% { height: 6px; }
-  50% { height: 22px; }
+  0%, 100% { height: 5px; }
+  50% { height: 20px; }
 }
 .chat-list {
-  height: 510px;
+  height: 515px;
   overflow-y: auto;
-  padding: 20px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
   gap: 18px;
+  background: var(--paper-pure);
 }
 .chat-item {
   display: flex;
@@ -797,46 +854,67 @@ async function scrollToBottom() {
   gap: 8px;
   margin-bottom: 6px;
   font-size: 12px;
-  color: #64748b;
+  color: var(--ink-muted);
 }
 .msg-badge {
   font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 1px 8px;
+  border-radius: 3px;
   font-weight: 600;
 }
-.msg-badge.primary { background: #dbeafe; color: #1d4ed8; }
-.msg-badge.warning { background: #fef3c7; color: #b45309; }
-.msg-badge.danger { background: #ffe4e6; color: #be123c; }
-.msg-badge.success { background: #dcfce7; color: #15803d; }
-.msg-badge.info { background: #f1f5f9; color: #475569; }
+.msg-badge.primary { background: var(--cobalt-soft); color: var(--cobalt); }
+.msg-badge.warning { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+.msg-badge.danger { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+.msg-badge.success { background: #F0FDF4; color: #15803D; border: 1px solid #BBF7D0; }
+.msg-badge.info { background: var(--paper-subtle); color: var(--ink-secondary); }
 .replay-btn {
   border: none;
   background: transparent;
-  color: #4f46e5;
-  font-size: 11.5px;
+  color: var(--cobalt);
+  font-size: 12px;
   cursor: pointer;
   padding: 0 4px;
 }
 .replay-btn:hover { text-decoration: underline; }
 .chat-bubble {
   padding: 14px 18px;
-  border-radius: 14px;
-  line-height: 1.7;
+  border-radius: 6px;
+  line-height: 1.8;
   white-space: pre-wrap;
   font-size: 14px;
 }
 .chat-item.ai .chat-bubble {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  color: #0f172a;
-  border-top-left-radius: 4px;
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  border-left: 3px solid var(--cobalt);
+  color: var(--ink-primary);
 }
 .chat-item.user .chat-bubble {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
-  border-top-right-radius: 4px;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+  background: var(--cobalt);
+  color: #F8F6F0;
+}
+.thinking-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-secondary) !important;
+}
+.typing-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.typing-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cobalt);
+  animation: dotBounce 1.2s infinite ease-in-out;
+}
+.typing-dots i:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dotBounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.35; }
+  40% { transform: scale(1); opacity: 1; }
 }
 .rag-chips {
   margin-top: 8px;
@@ -847,16 +925,16 @@ async function scrollToBottom() {
 }
 .rag-label {
   font-size: 11.5px;
-  color: #059669;
+  color: var(--ink-muted);
   font-weight: 600;
 }
 .rag-pill {
   font-size: 11.5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #047857;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--paper-subtle);
+  border: 1px solid var(--paper-border);
+  color: var(--cobalt);
   cursor: help;
 }
 .console-panel {
@@ -866,61 +944,62 @@ async function scrollToBottom() {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding-bottom: 12px;
   margin-bottom: 16px;
+  border-bottom: 1px solid var(--paper-border);
 }
 .console-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: #0f172a;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink-primary);
 }
 .voice-stage {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  border-radius: 6px;
   padding: 16px;
   margin-bottom: 16px;
 }
 .mic-hero-btn {
   width: 100%;
   border: none;
-  border-radius: 14px;
-  padding: 16px 14px;
+  border-radius: 4px;
+  padding: 15px 14px;
   cursor: pointer;
-  color: #ffffff;
-  background: linear-gradient(135deg, #2563eb 0%, #6366f1 100%);
-  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.28);
+  color: #F8F6F0;
+  background: var(--cobalt);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  transition: all 0.2s ease;
+  transition: background 0.18s ease;
 }
 .mic-hero-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
+  background: var(--cobalt-dark);
 }
 .mic-hero-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 .mic-hero-btn.recording {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.18);
+  background: #B91C1C;
+  box-shadow: 0 0 0 4px rgba(185, 28, 28, 0.16);
 }
-.mic-icon { font-size: 22px; }
-.mic-text { font-size: 15px; font-weight: 700; }
+.mic-text { font-size: 14.5px; font-weight: 700; letter-spacing: 0.03em; }
 .mic-sub { font-size: 11.5px; opacity: 0.85; }
 .mic-visualizer {
   margin: 14px 0 10px;
-  height: 36px;
+  height: 32px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   gap: 5px;
 }
 .viz-bar {
-  width: 6px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #3b82f6 0%, #6366f1 100%);
+  width: 5px;
+  border-radius: 2px;
+  background: var(--cobalt);
   transition: height 0.08s linear;
 }
 .voice-status-line {
@@ -928,31 +1007,31 @@ async function scrollToBottom() {
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: #475569;
+  color: var(--ink-secondary);
 }
 .rec-pill {
-  color: #dc2626;
+  color: #B91C1C;
   font-weight: 700;
 }
 .partial-banner {
   margin-top: 10px;
   padding: 9px 12px;
-  border-radius: 10px;
-  background: #eff6ff;
-  border: 1px dashed #60a5fa;
+  border-radius: 4px;
+  background: var(--cobalt-soft);
+  border: 1px dashed var(--cobalt-border);
   font-size: 13px;
-  color: #1e3a8a;
+  color: var(--ink-primary);
 }
 .partial-label {
   font-weight: 700;
-  color: #2563eb;
+  color: var(--cobalt);
 }
 .editor-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: #475569;
+  color: var(--ink-secondary);
   margin-bottom: 6px;
 }
 .console-footer {
@@ -964,24 +1043,24 @@ async function scrollToBottom() {
 }
 .stat-text {
   font-size: 12px;
-  color: #64748b;
+  color: var(--ink-muted);
 }
 .submit-btn {
   border: none;
-  border-radius: 10px;
+  border-radius: 4px;
   padding: 10px 18px;
   font-size: 13.5px;
-  font-weight: 700;
-  color: #ffffff;
-  background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+  font-weight: 600;
+  color: #F8F6F0;
+  background: var(--ink-primary);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.18s ease;
 }
 .submit-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  background: var(--cobalt);
 }
 .submit-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 </style>

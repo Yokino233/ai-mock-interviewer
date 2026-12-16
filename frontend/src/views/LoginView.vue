@@ -1,10 +1,11 @@
 <template>
   <div class="auth-page">
     <div class="auth-card">
+      <div class="auth-kicker">EDITION 2026 · MEMBER ACCESS</div>
       <div class="auth-brand">
-        <div class="auth-logo">AI</div>
-        <h1>智面 · AI 模拟面试平台</h1>
-        <p>登录账号以保存你的多模态模拟面试记录、五维评估报告与个人成长曲线</p>
+        <div class="auth-seal">智</div>
+        <h1>智面 · AI 模拟面试</h1>
+        <p>登录个人账号，记录每一次思辨对话、五维能力剖析与长期成长轨迹。</p>
       </div>
 
       <el-tabs v-model="activeTab" stretch class="auth-tabs">
@@ -24,23 +25,23 @@
               />
             </el-form-item>
             <button type="submit" class="primary-btn" :disabled="loading">
-              {{ loading ? '登录中...' : '立即登录' }}
+              {{ loading ? '正在进入...' : '登录账号' }}
             </button>
           </el-form>
         </el-tab-pane>
 
         <el-tab-pane label="注册新账号" name="register">
           <el-form label-position="top" @submit.prevent="handleRegister">
-            <el-form-item label="用户名（3–32位）">
+            <el-form-item label="用户名（3–32 位）">
               <el-input v-model="registerForm.username" placeholder="如 zhangsan" size="large" />
             </el-form-item>
-            <el-form-item label="昵称">
+            <el-form-item label="称呼 / 昵称">
               <el-input v-model="registerForm.nickname" placeholder="如 张同学" size="large" />
             </el-form-item>
-            <el-form-item label="密码（至少6位）">
+            <el-form-item label="密码（至少 6 位）">
               <el-input v-model="registerForm.password" type="password" show-password placeholder="请设置登录密码" size="large" />
             </el-form-item>
-            <el-form-item label="意向技术岗位">
+            <el-form-item label="目标技术方向">
               <el-select v-model="registerForm.targetRole" size="large" style="width: 100%;">
                 <el-option label="Java 后端开发工程师" value="java-backend" />
                 <el-option label="Web 前端开发工程师" value="web-frontend" />
@@ -48,16 +49,16 @@
               </el-select>
             </el-form-item>
             <button type="submit" class="primary-btn" :disabled="loading">
-              {{ loading ? '注册中...' : '注册并进入系统' }}
+              {{ loading ? '正在创建...' : '注册并开始练习' }}
             </button>
           </el-form>
         </el-tab-pane>
       </el-tabs>
 
-      <div class="divider"><span>或快速体验</span></div>
+      <div class="divider"><span>快捷体验</span></div>
 
       <button type="button" class="demo-btn" :disabled="loading" @click="handleDemoLogin">
-        ✨ 演示账号一键登录（demo / demo123）
+        使用演示账号一键体验（demo / demo123）
       </button>
     </div>
   </div>
@@ -76,11 +77,7 @@ const router = useRouter()
 const activeTab = ref<'login' | 'register'>('login')
 const loading = ref(false)
 
-const loginForm = reactive({
-  username: '',
-  password: ''
-})
-
+const loginForm = reactive({ username: '', password: '' })
 const registerForm = reactive({
   username: '',
   nickname: '',
@@ -104,7 +101,7 @@ async function handleLogin() {
   try {
     const { data } = await axios.post('/api/auth/login', loginForm)
     setAuthSession(data.token, data.user)
-    ElMessage.success(`欢迎回来，${data.user.nickname}！`)
+    ElMessage.success(`欢迎回来，${data.user.nickname}`)
     redirectAfterAuth()
   } catch (err: any) {
     ElMessage.error(err?.response?.data?.error || '登录失败，请检查用户名与密码')
@@ -122,7 +119,7 @@ async function handleRegister() {
   try {
     const { data } = await axios.post('/api/auth/register', registerForm)
     setAuthSession(data.token, data.user)
-    ElMessage.success(`注册成功，欢迎 ${data.user.nickname}！`)
+    ElMessage.success(`注册成功，欢迎 ${data.user.nickname}`)
     redirectAfterAuth()
   } catch (err: any) {
     ElMessage.error(err?.response?.data?.error || '注册失败，请重试')
@@ -136,7 +133,7 @@ async function handleDemoLogin() {
   try {
     const { data } = await axios.post('/api/auth/demo')
     setAuthSession(data.token, data.user)
-    ElMessage.success('已使用演示账号登录，祝你面试顺利！')
+    ElMessage.success('已使用演示账号登录')
     redirectAfterAuth()
   } catch (err: any) {
     ElMessage.error(err?.response?.data?.error || '演示账号登录失败，请确认后端已启动')
@@ -148,7 +145,7 @@ async function handleDemoLogin() {
 
 <style scoped>
 .auth-page {
-  min-height: calc(100vh - 130px);
+  min-height: calc(100vh - 140px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -157,94 +154,105 @@ async function handleDemoLogin() {
 .auth-card {
   width: 100%;
   max-width: 440px;
-  background: #ffffff;
-  border-radius: 22px;
-  padding: 34px 32px 28px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.09);
+  background: var(--paper-pure);
+  border: 1px solid var(--paper-border);
+  border-top: 3px solid var(--cobalt);
+  border-radius: 6px;
+  padding: 32px 34px 30px;
+  box-shadow: 0 8px 30px rgba(28, 25, 23, 0.05);
+}
+.auth-kicker {
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--cobalt);
+  font-weight: 600;
+  margin-bottom: 16px;
 }
 .auth-brand {
   text-align: center;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
-.auth-logo {
-  width: 52px;
-  height: 52px;
+.auth-seal {
+  width: 44px;
+  height: 44px;
   margin: 0 auto 12px;
-  border-radius: 15px;
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-  color: #ffffff;
-  font-size: 20px;
-  font-weight: 800;
+  border-radius: 4px;
+  background: var(--cobalt);
+  color: #F8F6F0;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.28);
 }
 .auth-brand h1 {
-  margin: 0 0 6px;
-  font-size: 21px;
-  font-weight: 800;
-  color: #0f172a;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  margin: 0 0 8px;
+  font-size: 24px;
+  color: var(--ink-primary);
+  letter-spacing: 0.03em;
 }
 .auth-brand p {
   margin: 0;
   font-size: 13px;
-  color: #64748b;
-  line-height: 1.5;
+  color: var(--ink-secondary);
+  line-height: 1.65;
 }
 .primary-btn {
   width: 100%;
   border: none;
-  border-radius: 12px;
+  border-radius: 4px;
   padding: 12px 16px;
-  font-size: 15px;
-  font-weight: 700;
-  color: #ffffff;
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #F8F6F0;
+  background: var(--cobalt);
   cursor: pointer;
   margin-top: 6px;
-  transition: all 0.2s ease;
+  letter-spacing: 0.04em;
+  transition: background 0.18s ease;
 }
 .primary-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 12px 24px rgba(37, 99, 235, 0.36);
+  background: var(--cobalt-dark);
 }
 .primary-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 .divider {
   display: flex;
   align-items: center;
-  margin: 20px 0 14px;
-  color: #94a3b8;
+  margin: 22px 0 14px;
+  color: var(--ink-muted);
   font-size: 12px;
+  letter-spacing: 0.08em;
 }
 .divider::before,
 .divider::after {
   content: "";
   flex: 1;
   height: 1px;
-  background: #e2e8f0;
+  background: var(--paper-border);
 }
 .divider span {
   padding: 0 12px;
 }
 .demo-btn {
   width: 100%;
-  border: 1px solid #c7d2fe;
-  border-radius: 12px;
+  border: 1px solid var(--cobalt-border);
+  border-radius: 4px;
   padding: 11px 16px;
   font-size: 13.5px;
   font-weight: 600;
-  color: #4338ca;
-  background: #eef2ff;
+  color: var(--cobalt);
+  background: var(--cobalt-soft);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.18s ease;
 }
 .demo-btn:hover:not(:disabled) {
-  background: #e0e7ff;
+  background: rgba(29, 78, 216, 0.14);
 }
 </style>

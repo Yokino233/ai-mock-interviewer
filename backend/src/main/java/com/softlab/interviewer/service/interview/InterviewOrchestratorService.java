@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,7 +76,7 @@ public class InterviewOrchestratorService {
         int desiredCount = (request != null && request.maxQuestions() != null && request.maxQuestions() > 0)
                 ? Math.min(request.maxQuestions(), 8)
                 : 4;
-        List<QuestionItem> selected = selectBalancedQuestions(pool, desiredCount);
+        List<QuestionItem> selected = selectBalancedQuestions(pool, desiredCount, difficulty);
 
         String sessionId = "sess-" + UUID.randomUUID().toString().substring(0, 8);
         InterviewSessionEntity session = new InterviewSessionEntity();
@@ -273,6 +274,48 @@ public class InterviewOrchestratorService {
         return sessionRepository.findByUserIdOrderByCreatedAtDesc(AuthContext.getCurrentUserId());
     }
 
+    /**
+     * 答辩演示辅助：根据当前轮次的题目考点或 RAG 片段，生成一段结构化高分参考回答。
+     */
+    public String generateDemoAnswer(String sessionId) {
+        InterviewSessionEntity session = sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new IllegalArgumentException("面试会话不存在: " + sessionId));
+        List<InterviewTurnEntity> turns = turnRepository.findBySessionIdOrderByTurnIndexAsc(sessionId);
+        if (turns.isEmpty()) {
+            throw new IllegalStateException("当前会话暂无题目");
+        }
+        InterviewTurnEntity currentTurn = turns.get(turns.size() - 1);
+
+        // 主问题直接基于题库 keyPoints 0ms 组织高分口语化回答
+        if ("MAIN".equals(currentTurn.getQuestionType()) && currentTurn.getQuestionId() != null) {
+            QuestionItem qItem = knowledgeBaseService.findQuestionById(session.getRoleCode(), currentTurn.getQuestionId());
+            if (qItem != null && qItem.keyPoints() != null && !qItem.keyPoints().isEmpty()) {
+                StringBuilder sb = new StringBuilder("关于这个问题，我分以下几个核心要点来回答：");
+                for (int i = 0; i < qItem.keyPoints().size(); i++) {
+                    sb.append("\n").append(i + 1).append("）").append(qItem.keyPoints().get(i)).append("；");
+                }
+                sb.append("\n总结来说，在实际工程落地中我会结合压测指标、异常处理和可维护性来做权衡与兜底。");
+                return sb.toString();
+            }
+        }
+
+        // 追问或简历题：结合当前问题与本地 RAG 考点由大模型生成精炼高分参考答
+        if (llmService.isConfigured()) {
+            String systemPrompt = String.format(
+                    "你是一位扎实的【%s】校招候选人，请针对面试官的提问，用第一人称口语化、总分结构给出一段专业准确的高分示范回答（120-180字，不要用 Markdown 标题或星号）。" +
+                    "请直接开门见山切入技术要点作答，严禁出现“这个问题问得很好”“非常好的问题”“感谢面试官”等客套寒暄语。",
+                    session.getRoleName()
+            );
+            String userPrompt = "面试官问题：" + currentTurn.getQuestionText();
+            Optional<String> llmAns = llmService.chat(systemPrompt, userPrompt);
+            if (llmAns.isPresent()) {
+                return llmAns.get();
+            }
+        }
+
+        return "首先，我会从底层原理和核心链路切入分析这个问题；其次，在高并发与异常边界下通过幂等校验、超时降级和监控告警做好兜底；最后在项目实践中结合压测数据和日志指标持续迭代优化。";
+    }
+
     private boolean shouldTriggerFollowUp(InterviewSessionEntity session,
                                           InterviewTurnEntity currentTurn,
                                           String answerText,
@@ -381,17 +424,28 @@ public class InterviewOrchestratorService {
         turnRepository.save(next);
     }
 
-    private List<QuestionItem> selectBalancedQuestions(List<QuestionItem> pool, int count) {
+    private List<QuestionItem> selectBalancedQuestions(List<QuestionItem> pool, int count, String difficulty) {
+        // 先随机洗牌，确保每次模拟面试抽到不同题目；同类别内优先匹配所选难度
+        List<QuestionItem> shuffled = new ArrayList<>(pool);
+        Collections.shuffle(shuffled);
+        if (difficulty != null && !difficulty.isBlank()) {
+            shuffled.sort((a, b) -> {
+                boolean am = difficulty.equalsIgnoreCase(a.difficulty());
+                boolean bm = difficulty.equalsIgnoreCase(b.difficulty());
+                return Boolean.compare(bm, am);
+            });
+        }
+
         List<QuestionItem> result = new ArrayList<>();
         List<String> preferredOrder = List.of("TECHNICAL", "SCENARIO", "PROJECT", "BEHAVIORAL");
         for (String cat : preferredOrder) {
             if (result.size() >= count) break;
-            pool.stream()
+            shuffled.stream()
                     .filter(q -> cat.equalsIgnoreCase(q.category()) && !result.contains(q))
                     .findFirst()
                     .ifPresent(result::add);
         }
-        for (QuestionItem q : pool) {
+        for (QuestionItem q : shuffled) {
             if (result.size() >= count) break;
             if (!result.contains(q)) {
                 result.add(q);

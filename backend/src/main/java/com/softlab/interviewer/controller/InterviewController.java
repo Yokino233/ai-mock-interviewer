@@ -46,6 +46,11 @@ public class InterviewController {
         return evaluationReportService.generateReport(sessionId);
     }
 
+    @GetMapping("/{sessionId}/demo-answer")
+    public Map<String, String> demoAnswer(@PathVariable String sessionId) {
+        return Map.of("answer", orchestratorService.generateDemoAnswer(sessionId));
+    }
+
     @GetMapping("/{sessionId}")
     public Map<String, Object> detail(@PathVariable String sessionId) {
         return orchestratorService.getSessionDetail(sessionId);
