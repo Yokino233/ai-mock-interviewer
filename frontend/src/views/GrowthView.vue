@@ -111,11 +111,16 @@ function goInterview() {
   router.push('/interview')
 }
 
-function renderChart() {
+async function renderChart() {
+  await nextTick()
   if (!lineRef.value || filtered.value.length === 0) {
     chart?.dispose()
     chart = null
     return
+  }
+  if (chart && chart.getDom() !== lineRef.value) {
+    chart.dispose()
+    chart = null
   }
   if (!chart) chart = echarts.init(lineRef.value)
   chart.setOption({
@@ -129,7 +134,7 @@ function renderChart() {
     },
     yAxis: {
       type: 'value',
-      min: 50,
+      min: 0,
       max: 100,
       name: '分数'
     },
@@ -143,6 +148,7 @@ function renderChart() {
       data: filtered.value.map((r) => (s.key === 'overallScore' ? r.overallScore : r.dimensions[s.key]))
     }))
   })
+  chart.resize()
 }
 
 function openReport(sessionId: string) {
@@ -179,15 +185,16 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* 深蓝科技感标题卡（与全站风格一致） */
+/* 日系编辑杂志风成长曲线卡片 */
 .growth-hero-card {
-  border-radius: 16px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  border-radius: 6px;
+  border: 1px solid var(--paper-border);
+  border-top: 3px solid var(--cobalt);
+  background: var(--paper-pure);
 }
 .growth-hero-card :deep(.el-card__header) {
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 52%, #1e1b4b 100%);
-  border-bottom: none;
+  background: var(--paper-card);
+  border-bottom: 1px solid var(--paper-border);
 }
 .growth-header {
   display: flex;
@@ -200,36 +207,34 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 16px;
-  font-weight: 700;
-  color: #f8fafc;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--ink-primary);
 }
 .growth-title-dot {
-  width: 8px;
-  height: 24px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #60a5fa 0%, #4f46e5 100%);
+  width: 4px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--cobalt);
 }
 .growth-header-actions {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-/* 统一 16px 圆角面板卡 */
 .panel-card {
-  border-radius: 16px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  border-radius: 6px;
+  border: 1px solid var(--paper-border);
+  background: var(--paper-pure);
 }
-/* 渐变主按钮 */
 .grad-btn {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  border: none;
-  color: #fff;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  background: var(--cobalt) !important;
+  border-color: var(--cobalt) !important;
+  color: #F8F6F0 !important;
+  border-radius: 4px;
 }
 .grad-btn:hover {
-  opacity: 0.92;
-  color: #fff;
+  background: var(--cobalt-dark) !important;
 }
 </style>

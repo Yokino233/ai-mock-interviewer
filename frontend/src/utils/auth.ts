@@ -45,6 +45,19 @@ export function clearAuthSession() {
   authState.user = null
   localStorage.removeItem(TOKEN_KEY)
   localStorage.removeItem(USER_KEY)
+  // 退出登录时清理上一账号的报告缓存，避免跨账号串看
+  try {
+    const keysToRemove: string[] = []
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i)
+      if (k && (k.startsWith('ai_interviewer_report_') || k === 'ai_interviewer_latest_report_id')) {
+        keysToRemove.push(k)
+      }
+    }
+    keysToRemove.forEach((k) => sessionStorage.removeItem(k))
+  } catch {
+    // ignore storage errors
+  }
 }
 
 let initialized = false

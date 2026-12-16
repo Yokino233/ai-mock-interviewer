@@ -73,17 +73,46 @@
             </el-row>
             <div style="margin-bottom: 10px;">
               <span style="font-size: 13px; color: #475569; font-weight: 600;">口头禅明细：</span>
-              <el-tag
-                v-for="(count, word) in report.voiceMetrics.fillerWordsDetail"
-                :key="word"
-                type="warning"
-                effect="plain"
-                style="margin: 0 6px 6px 0;"
-              >
-                “{{ word }}” × {{ count }}
-              </el-tag>
+              <template v-if="Object.keys(report.voiceMetrics.fillerWordsDetail || {}).length > 0">
+                <el-tag
+                  v-for="(count, word) in report.voiceMetrics.fillerWordsDetail"
+                  :key="word"
+                  type="warning"
+                  effect="plain"
+                  style="margin: 0 6px 6px 0;"
+                >
+                  “{{ word }}” × {{ count }}
+                </el-tag>
+              </template>
+              <el-tag v-else type="success" effect="plain">未检测到高频口头禅，表达干练！</el-tag>
             </div>
-            <el-alert type="info" :closable="false" :title="report.voiceMetrics.fluencySummary" />
+            <el-alert type="info" :closable="false">
+              <div style="white-space: pre-line; line-height: 1.75; font-size: 13px;">{{ report.voiceMetrics.fluencySummary }}</div>
+            </el-alert>
+          </el-card>
+        </el-col>
+      </el-row>
+
+      <!-- 核心优势与待改进点 -->
+      <el-row :gutter="16" style="margin-bottom: 16px;" v-if="report.strengths.length || report.weaknesses.length">
+        <el-col :xs="24" :md="12">
+          <el-card shadow="never" class="panel-card" style="height: 100%;">
+            <template #header>
+              <b style="color: #059669;">✨ 核心优势</b>
+            </template>
+            <ul style="margin: 0; padding-left: 18px; color: #334155; font-size: 13.5px; line-height: 1.75;">
+              <li v-for="(s, idx) in report.strengths" :key="idx">{{ s }}</li>
+            </ul>
+          </el-card>
+        </el-col>
+        <el-col :xs="24" :md="12">
+          <el-card shadow="never" class="panel-card" style="height: 100%;">
+            <template #header>
+              <b style="color: #d97706;">🎯 待改进点</b>
+            </template>
+            <ul style="margin: 0; padding-left: 18px; color: #334155; font-size: 13.5px; line-height: 1.75;">
+              <li v-for="(w, idx) in report.weaknesses" :key="idx">{{ w }}</li>
+            </ul>
           </el-card>
         </el-col>
       </el-row>
@@ -224,15 +253,20 @@ function scoreColor(score: number) {
   return '#f56c6c'
 }
 
-/** hero 深蓝底上的分数颜色：优秀金色、良好浅蓝、待提升橙红 */
+/** 浅色铜版纸底上的分数颜色：优秀群青、良好深琥珀、待提升朱砂红 */
 function heroScoreColor(score: number) {
-  if (score >= 85) return '#fbbf24'
-  if (score >= 70) return '#93c5fd'
-  return '#fca5a5'
+  if (score >= 85) return '#1D4ED8'
+  if (score >= 70) return '#B45309'
+  return '#B91C1C'
 }
 
-function renderRadar() {
+async function renderRadar() {
+  await nextTick()
   if (!radarRef.value || !report.value) return
+  if (chart && chart.getDom() !== radarRef.value) {
+    chart.dispose()
+    chart = null
+  }
   if (!chart) chart = echarts.init(radarRef.value)
   chart.setOption({
     tooltip: { trigger: 'item' },
@@ -258,6 +292,7 @@ function renderRadar() {
       }
     ]
   })
+  chart.resize()
 }
 
 function onResize() {
@@ -305,8 +340,7 @@ async function load() {
   try {
     report.value = await getReport(sessionId)
     activeReviews.value = report.value.questionReviews.length ? ['0'] : []
-    await new Promise((r) => setTimeout(r, 0))
-    renderRadar()
+    await renderRadar()
   } catch (e) {
     report.value = null
     error.value = e instanceof Error ? e.message : `未找到面试记录「${sessionId}」`
@@ -334,140 +368,130 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* 深蓝科技感 hero 总分卡（与 HomeView 风格一致） */
+/* 日系编辑杂志风评估报告总分卷首卡（全浅色铜版纸 + 群青点缀 + 思源宋体 Heavy） */
 .report-hero {
-  border-radius: 18px;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 52%, #1e1b4b 100%);
-  color: #f8fafc;
-  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.16);
-  padding: 28px 32px;
+  border-radius: 6px;
+  background: var(--paper-pure);
+  border: 1px solid var(--paper-border);
+  border-top: 3px solid var(--cobalt);
+  color: var(--ink-primary);
+  padding: 28px 34px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 20px;
-  position: relative;
-  overflow: hidden;
-}
-.report-hero::before {
-  content: '';
-  position: absolute;
-  right: -60px;
-  top: -60px;
-  width: 260px;
-  height: 260px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.45) 0%, rgba(37, 99, 235, 0) 70%);
 }
 .hero-left {
   position: relative;
-  z-index: 1;
 }
 .hero-score-row {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: 14px;
 }
 .hero-score {
-  font-size: 56px;
-  font-weight: 800;
+  font-family: var(--font-serif);
+  font-size: 62px;
+  font-weight: 900;
   line-height: 1;
+  letter-spacing: -0.02em;
 }
 .hero-score-meta {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 .hero-score-caption {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--ink-muted);
+  letter-spacing: 0.08em;
 }
 .hero-level {
   width: fit-content;
 }
 .hero-title {
-  margin-top: 10px;
-  font-size: 18px;
-  font-weight: 700;
-  color: #f8fafc;
+  font-family: var(--font-serif);
+  margin-top: 12px;
+  font-size: 21px;
+  font-weight: 900;
+  color: var(--ink-primary);
 }
 .hero-sub {
   margin-top: 4px;
-  font-size: 12px;
-  color: #94a3b8;
+  font-size: 12.5px;
+  color: var(--ink-muted);
 }
 .hero-right {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
 }
 .hero-pill {
-  border-radius: 999px;
-  padding: 4px 14px;
+  border-radius: 3px;
+  padding: 4px 12px;
   font-size: 12px;
-  color: #c7d2fe;
-  background: rgba(99, 102, 241, 0.22);
-  border: 1px solid rgba(129, 140, 248, 0.35);
+  color: var(--cobalt);
+  background: var(--cobalt-soft);
+  border: 1px solid var(--cobalt-border);
+  font-weight: 600;
 }
 .hero-actions {
   display: flex;
   gap: 10px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
-/* 渐变主按钮 */
 .grad-btn {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  border: none;
-  color: #fff;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  background: var(--cobalt) !important;
+  border-color: var(--cobalt) !important;
+  color: #F8F6F0 !important;
+  border-radius: 4px;
 }
 .grad-btn:hover {
-  opacity: 0.92;
-  color: #fff;
+  background: var(--cobalt-dark) !important;
 }
-/* 深蓝底幽灵按钮 */
 .ghost-btn {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  color: #e0e7ff;
+  background: var(--paper-pure);
+  border: 1px solid var(--paper-rule);
+  color: var(--ink-primary);
+  border-radius: 4px;
 }
 .ghost-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.55);
-  color: #fff;
+  border-color: var(--cobalt);
+  color: var(--cobalt);
+  background: var(--cobalt-soft);
 }
-/* 统一 16px 圆角面板卡 */
 .panel-card {
-  border-radius: 16px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  border-radius: 6px;
+  border: 1px solid var(--paper-border);
+  background: var(--paper-pure);
 }
-/* 语音统计小块 */
 .voice-tile {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  border-radius: 6px;
   padding: 14px 6px;
   text-align: center;
 }
 .voice-value {
-  font-size: 20px;
-  font-weight: 700;
-  color: #0f172a;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--ink-primary);
   margin-top: 4px;
 }
 .voice-unit {
-  font-size: 12px;
-  color: #94a3b8;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  color: var(--ink-muted);
   font-weight: 400;
+  margin-left: 2px;
 }
 .voice-label {
   font-size: 12px;
-  color: #94a3b8;
-  margin-top: 2px;
+  color: var(--ink-secondary);
+  margin-top: 3px;
 }
 </style>
 

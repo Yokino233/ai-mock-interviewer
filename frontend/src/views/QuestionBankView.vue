@@ -17,7 +17,7 @@
             </div>
             <div class="metric-divider"></div>
             <div class="metric-item">
-              <span class="metric-val">45 道</span>
+              <span class="metric-val">{{ totalQuestionCount }} 道</span>
               <span class="metric-label">精选真题</span>
             </div>
             <div class="metric-divider"></div>
@@ -154,7 +154,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 
@@ -214,6 +214,7 @@ const selectedCategory = ref('ALL')
 const keyword = ref('')
 
 const questions = ref<QuestionItem[]>([])
+const totalQuestionCount = ref(45)
 const loading = ref(false)
 const errorMsg = ref('')
 const expandedIds = ref<string[]>([])
@@ -266,6 +267,18 @@ async function loadQuestions() {
     if (seq === requestSeq) loading.value = false
   }
 }
+
+onMounted(async () => {
+  try {
+    const { data } = await axios.get<{ roles?: Record<string, { questions?: number }> }>('/api/knowledge/stats')
+    if (data?.roles) {
+      const sum = Object.values(data.roles).reduce((acc, item) => acc + Number(item?.questions || 0), 0)
+      if (sum > 0) totalQuestionCount.value = sum
+    }
+  } catch {
+    // keep fallback count
+  }
+})
 
 watch(
   [selectedRole, selectedCategory],
@@ -344,26 +357,20 @@ function startInterview() {
   padding: 4px 0 40px;
 }
 
-/* ===== Hero Banner（对齐 HomeView 深蓝科技感） ===== */
+/* ===== Hero Banner（日系人文编辑杂志风） ===== */
 .hero-banner {
   position: relative;
   overflow: hidden;
-  border-radius: 20px;
-  padding: 32px 36px;
+  border-radius: 6px;
+  padding: 28px 34px;
   margin-bottom: 24px;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 52%, #1e1b4b 100%);
-  color: #f8fafc;
-  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.16);
+  background: var(--paper-pure);
+  border: 1px solid var(--paper-border);
+  border-top: 3px solid var(--cobalt);
+  color: var(--ink-primary);
 }
 .hero-glow {
-  position: absolute;
-  top: -80px;
-  right: -60px;
-  width: 340px;
-  height: 340px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.45) 0%, rgba(37, 99, 235, 0) 70%);
-  pointer-events: none;
+  display: none;
 }
 .hero-grid {
   position: relative;
@@ -374,56 +381,59 @@ function startInterview() {
 }
 .hero-pill {
   display: inline-block;
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #c7d2fe;
-  background: rgba(99, 102, 241, 0.22);
-  border: 1px solid rgba(165, 180, 252, 0.3);
+  padding: 4px 12px;
+  border-radius: 3px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--cobalt);
+  background: var(--cobalt-soft);
+  border: 1px solid var(--cobalt-border);
   margin-bottom: 14px;
 }
 .hero-title {
+  font-family: var(--font-serif);
   margin: 0 0 12px;
   font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.3px;
+  font-weight: 900;
+  color: var(--ink-primary);
+  letter-spacing: -0.01em;
 }
 .hero-desc {
   margin: 0 0 22px;
-  color: #cbd5e1;
+  color: var(--ink-secondary);
   font-size: 14px;
-  line-height: 1.7;
+  line-height: 1.8;
 }
 .hero-metrics {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 24px;
 }
 .metric-item {
   display: flex;
   flex-direction: column;
 }
 .metric-val {
-  font-size: 20px;
-  font-weight: 800;
-  color: #60a5fa;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--cobalt);
 }
 .metric-label {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--ink-muted);
 }
 .metric-divider {
   width: 1px;
   height: 28px;
-  background: rgba(148, 163, 184, 0.25);
+  background: var(--paper-border);
 }
 .preview-card {
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 14px;
-  padding: 16px;
-  backdrop-filter: blur(10px);
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  border-radius: 6px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -432,40 +442,43 @@ function startInterview() {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--paper-border);
 }
 .dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
 }
-.dot.red { background: #f87171; }
-.dot.yellow { background: #fbbf24; }
-.dot.green { background: #34d399; }
+.dot.red { background: #E11D48; opacity: 0.7; }
+.dot.yellow { background: #D97706; opacity: 0.7; }
+.dot.green { background: #16A34A; opacity: 0.7; }
 .preview-title {
   margin-left: 6px;
   font-size: 11px;
-  color: #94a3b8;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
 }
 .preview-line {
   font-size: 12.5px;
-  line-height: 1.5;
+  line-height: 1.6;
   padding: 9px 12px;
-  border-radius: 9px;
+  border-radius: 4px;
 }
 .preview-line.ai {
-  background: rgba(59, 130, 246, 0.16);
-  border: 1px solid rgba(96, 165, 250, 0.25);
-  color: #e2e8f0;
+  background: var(--paper-pure);
+  border: 1px solid var(--paper-border);
+  border-left: 3px solid var(--cobalt);
+  color: var(--ink-primary);
 }
 .preview-line.user {
-  background: rgba(16, 185, 129, 0.14);
-  border: 1px solid rgba(52, 211, 153, 0.25);
-  color: #d1fae5;
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  color: #166534;
 }
 .preview-rag {
-  font-size: 11.5px;
-  color: #a5b4fc;
+  font-size: 12px;
+  color: var(--cobalt);
   padding-left: 4px;
 }
 
@@ -484,28 +497,27 @@ function startInterview() {
   flex: 1;
   min-width: 180px;
   padding: 12px 16px;
-  border-radius: 14px;
-  border: 2px solid #e2e8f0;
-  background: #ffffff;
+  border-radius: 6px;
+  border: 1px solid var(--paper-border);
+  background: var(--paper-pure);
   cursor: pointer;
   text-align: left;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  transition: all 0.18s ease;
 }
 .role-tab:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
+  border-color: var(--cobalt);
 }
 .role-tab.active {
-  border-color: #2563eb;
-  background: linear-gradient(180deg, #eff6ff 0%, #ffffff 70%);
+  border-color: var(--cobalt);
+  border-top: 3px solid var(--cobalt);
+  background: #FAFBFD;
 }
 .role-tab-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: #f1f5f9;
-  font-size: 18px;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  background: var(--paper-subtle);
+  font-size: 17px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -517,45 +529,43 @@ function startInterview() {
   gap: 2px;
 }
 .role-tab-name {
-  font-size: 14px;
-  font-weight: 700;
-  color: #0f172a;
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 900;
+  color: var(--ink-primary);
 }
 .role-tab-code {
   font-size: 11px;
-  color: #64748b;
+  color: var(--ink-muted);
 }
 .interview-btn {
   border: none;
   cursor: pointer;
   padding: 0 22px;
-  border-radius: 14px;
+  border-radius: 4px;
   font-size: 14px;
-  font-weight: 700;
-  color: #ffffff;
-  background: linear-gradient(135deg, #2563eb 0%, #6366f1 100%);
-  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.3);
+  font-weight: 600;
+  color: #F8F6F0;
+  background: var(--cobalt);
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: all 0.2s ease;
+  transition: background 0.18s ease;
   white-space: nowrap;
 }
 .interview-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 28px rgba(37, 99, 235, 0.38);
+  background: var(--cobalt-dark);
 }
 .interview-arrow {
-  font-size: 17px;
+  font-size: 16px;
 }
 
 /* ===== 筛选区 ===== */
 .filter-card {
-  background: #ffffff;
-  border-radius: 16px;
+  background: var(--paper-pure);
+  border-radius: 6px;
   padding: 18px 22px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+  border: 1px solid var(--paper-border);
   margin-bottom: 18px;
   display: flex;
   flex-direction: column;
@@ -570,7 +580,7 @@ function startInterview() {
 .filter-label {
   font-size: 13px;
   font-weight: 600;
-  color: #475569;
+  color: var(--ink-secondary);
   flex-shrink: 0;
 }
 .cat-pills {
@@ -579,10 +589,10 @@ function startInterview() {
   flex-wrap: wrap;
 }
 .cat-pill {
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #334155;
-  border-radius: 999px;
+  border: 1px solid var(--paper-border);
+  background: var(--paper-card);
+  color: var(--ink-secondary);
+  border-radius: 4px;
   padding: 6px 14px;
   font-size: 13px;
   font-weight: 500;
@@ -593,25 +603,24 @@ function startInterview() {
   transition: all 0.18s ease;
 }
 .cat-pill:hover {
-  border-color: #93c5fd;
-  color: #2563eb;
+  border-color: var(--cobalt);
+  color: var(--cobalt);
 }
 .cat-pill.active {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #ffffff;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+  color: #F8F6F0;
 }
 .cat-count {
   font-size: 11px;
   padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(100, 116, 139, 0.12);
-  color: #475569;
+  border-radius: 3px;
+  background: rgba(28, 25, 23, 0.08);
+  color: var(--ink-secondary);
 }
 .cat-pill.active .cat-count {
   background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  color: #F8F6F0;
 }
 .search-row {
   display: flex;

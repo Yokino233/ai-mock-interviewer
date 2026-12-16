@@ -5,10 +5,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +24,21 @@ public class TtsController {
 
     public TtsController(TtsService ttsService) {
         this.ttsService = ttsService;
+    }
+
+    @GetMapping(value = "/stream", produces = "audio/mpeg")
+    public ResponseEntity<StreamingResponseBody> stream(
+            @RequestParam String text,
+            @RequestParam(required = false) String voice) {
+        if (!ttsService.isConfigured() || text == null || text.isBlank()) {
+            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+        }
+        StreamingResponseBody body = out -> ttsService.streamSynthesize(text, voice, out);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_TYPE, "audio/mpeg")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .contentType(MediaType.parseMediaType("audio/mpeg"))
+                .body(body);
     }
 
     @PostMapping("/speak")

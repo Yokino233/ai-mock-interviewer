@@ -78,8 +78,8 @@ async function createWindow() {
     height: 840,
     minWidth: 1024,
     minHeight: 700,
-    title: '智面 · AI 模拟面试与能力提升平台',
-    backgroundColor: '#0f172a',
+    title: '智面 · AI 模拟面试',
+    backgroundColor: '#F8F6F0',
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
