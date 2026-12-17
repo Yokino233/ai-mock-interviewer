@@ -593,21 +593,19 @@ function speakText(text: string) {
     isAiSpeaking.value = false
   }
 
-  audio.onerror = () => {
-    if (reqId !== ttsRequestSeq) return
+  let fallbackTriggered = false
+  const triggerFallbackOnce = () => {
+    if (reqId !== ttsRequestSeq || fallbackTriggered) return
+    fallbackTriggered = true
     isTtsLoading.value = false
     activeReplayText.value = ''
     isAiSpeaking.value = false
     fallbackBrowserSpeak(cleanText, reqId)
   }
 
-  audio.play().catch(() => {
-    if (reqId !== ttsRequestSeq) return
-    isTtsLoading.value = false
-    activeReplayText.value = ''
-    isAiSpeaking.value = false
-    fallbackBrowserSpeak(cleanText, reqId)
-  })
+  audio.onerror = triggerFallbackOnce
+
+  audio.play().catch(triggerFallbackOnce)
 }
 
 function fallbackBrowserSpeak(text: string, reqId: number) {

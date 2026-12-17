@@ -67,6 +67,11 @@ public class EvaluationReportService {
     public ReportResponse generateReport(String sessionId) {
         InterviewSessionEntity session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("面试会话不存在: " + sessionId));
+        String owner = session.getUserId();
+        String currentUser = AuthContext.getCurrentUserId();
+        if (owner != null && !owner.isBlank() && !owner.equals(currentUser)) {
+            throw new IllegalArgumentException("无权操作其他用户的面试会话");
+        }
 
         if (!"COMPLETED".equals(session.getStatus())) {
             session.setStatus("COMPLETED");

@@ -8,6 +8,7 @@
  *   仅在网络断连/后端未启动时降级本地 Mock。
  */
 import axios from 'axios'
+import { ref } from 'vue'
 import { mockReport, mockReportList } from '../mock/reportMock'
 
 export interface DimensionScores {
@@ -67,8 +68,18 @@ export interface ReportSummary {
 const REPORT_CACHE_PREFIX = 'ai_interviewer_report_'
 const LATEST_REPORT_ID_KEY = 'ai_interviewer_latest_report_id'
 
+export const latestReportIdRef = ref<string>(sessionStorage.getItem(LATEST_REPORT_ID_KEY) || 'demo')
+
 export function getLatestReportId(): string {
-  return sessionStorage.getItem(LATEST_REPORT_ID_KEY) || 'demo'
+  const id = sessionStorage.getItem(LATEST_REPORT_ID_KEY) || 'demo'
+  if (latestReportIdRef.value !== id) {
+    latestReportIdRef.value = id
+  }
+  return id
+}
+
+export function resetLatestReportId() {
+  latestReportIdRef.value = 'demo'
 }
 
 export function cacheGeneratedReport(report: InterviewReport) {
@@ -77,6 +88,7 @@ export function cacheGeneratedReport(report: InterviewReport) {
     sessionStorage.setItem(REPORT_CACHE_PREFIX + report.sessionId, JSON.stringify(report))
     if (report.sessionId !== 'demo') {
       sessionStorage.setItem(LATEST_REPORT_ID_KEY, report.sessionId)
+      latestReportIdRef.value = report.sessionId
     }
   } catch {
     // ignore storage quota errors

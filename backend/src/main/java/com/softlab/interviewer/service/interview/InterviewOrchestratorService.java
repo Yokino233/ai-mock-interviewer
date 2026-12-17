@@ -144,6 +144,7 @@ public class InterviewOrchestratorService {
     public InterviewTurnResponse submitAnswer(String sessionId, SubmitAnswerRequest request) {
         InterviewSessionEntity session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("面试会话不存在: " + sessionId));
+        assertSessionOwner(session);
 
         if ("COMPLETED".equals(session.getStatus())) {
             throw new IllegalStateException("该场面试已结束，请直接查看评估报告。");
@@ -262,6 +263,7 @@ public class InterviewOrchestratorService {
     public Map<String, Object> getSessionDetail(String sessionId) {
         InterviewSessionEntity session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("面试会话不存在: " + sessionId));
+        assertSessionOwner(session);
         List<InterviewTurnEntity> turns = turnRepository.findBySessionIdOrderByTurnIndexAsc(sessionId);
 
         Map<String, Object> result = new LinkedHashMap<>();
@@ -274,12 +276,21 @@ public class InterviewOrchestratorService {
         return sessionRepository.findByUserIdOrderByCreatedAtDesc(AuthContext.getCurrentUserId());
     }
 
+    private void assertSessionOwner(InterviewSessionEntity session) {
+        String owner = session.getUserId();
+        String currentUser = AuthContext.getCurrentUserId();
+        if (owner != null && !owner.isBlank() && !owner.equals(currentUser)) {
+            throw new IllegalArgumentException("无权操作其他用户的面试会话");
+        }
+    }
+
     /**
      * 答辩演示辅助：根据当前轮次的题目考点或 RAG 片段，生成一段结构化高分参考回答。
      */
     public String generateDemoAnswer(String sessionId) {
         InterviewSessionEntity session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("面试会话不存在: " + sessionId));
+        assertSessionOwner(session);
         List<InterviewTurnEntity> turns = turnRepository.findBySessionIdOrderByTurnIndexAsc(sessionId);
         if (turns.isEmpty()) {
             throw new IllegalStateException("当前会话暂无题目");
