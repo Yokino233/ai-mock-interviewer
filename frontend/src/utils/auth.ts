@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { reactive } from 'vue'
 import type { Router } from 'vue-router'
+import { resetLatestReportId } from '../api/report'
 
 export interface AuthUser {
   id: string
@@ -58,6 +59,7 @@ export function clearAuthSession() {
   } catch {
     // ignore storage errors
   }
+  resetLatestReportId()
 }
 
 let initialized = false

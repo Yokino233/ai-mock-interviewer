@@ -62,20 +62,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { authState, clearAuthSession } from './utils/auth'
-import { getSavedServerUrl, setServerUrl } from './utils/serverConfig'
-import { getLatestReportId } from './api/report'
+import { getSavedServerUrl, normalizeServerUrl, setServerUrl } from './utils/serverConfig'
+import { latestReportIdRef } from './api/report'
 
 const route = useRoute()
 const router = useRouter()
-const latestReportId = computed(() => {
-  void route.fullPath
-  return getLatestReportId()
-})
+const latestReportId = latestReportIdRef
 
 const serverDialogVisible = ref(false)
 const serverUrlInput = ref('')
@@ -92,9 +89,12 @@ function openServerDialog() {
 async function testServerConnection() {
   testingServer.value = true
   serverTestMsg.value = ''
-  const target = serverUrlInput.value.trim().replace(/\/+$/, '')
+  const target = normalizeServerUrl(serverUrlInput.value)
+  if (target) {
+    serverUrlInput.value = target
+  }
   try {
-    const { data } = await axios.get(`${target}/api/health`, { timeout: 5000 })
+    const { data } = await axios.get(`${target}/api/health`, { baseURL: '', timeout: 5000 })
     serverTestOk.value = data?.status === 'UP'
     serverTestMsg.value = serverTestOk.value
       ? `连接成功！后端在线（大模型已配置：${data.llmConfigured ? '是' : '否'}）`
