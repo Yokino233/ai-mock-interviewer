@@ -36,7 +36,7 @@ public class TtsService {
             "longshu_v2", "longshu_v2"
     );
 
-    @Value("${app.dashscope.api-key:}")
+    @Value("${app.dashscope.speech-api-key:${app.dashscope.api-key:}}")
     private String apiKey;
 
     @Value("${app.dashscope.tts-model:cosyvoice-v2}")

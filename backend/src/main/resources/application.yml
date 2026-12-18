@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: ai-mock-interviewer
+  config:
+    # 自动读取项目级私有配置（已被 .gitignore 忽略，不会提交 Git 也不会打进 jar）
+    import: optional:file:./application-local.yml,optional:file:./backend/application-local.yml
   datasource:
     # 默认使用 MySQL 8（支持环境变量覆盖，方便本机与阿里云 ECS 无缝部署）
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:ai_mock_interviewer}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&createDatabaseIfNotExist=true
@@ -22,6 +25,8 @@ app:
     jwt-secret: ${JWT_SECRET:SoftLab-AI-Mock-Interviewer-2026-Secret-Key-ChangeMe}
   dashscope:
     api-key: ${DASHSCOPE_API_KEY:}
+    # 语音服务（Paraformer ASR + CosyVoice TTS）独立 Key，未配置时自动回退使用 api-key
+    speech-api-key: ${DASHSCOPE_SPEECH_API_KEY:${DASHSCOPE_API_KEY:}}
     chat-model: qwen-plus
     eval-model: qwen-max
     embedding-model: text-embedding-v3

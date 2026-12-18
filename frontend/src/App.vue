@@ -38,10 +38,11 @@
     <!-- 后端服务器地址切换弹窗 -->
     <el-dialog v-model="serverDialogVisible" title="后端服务器连接设置" width="480px">
       <el-form label-position="top">
-        <el-form-item label="后端 API 地址（如 http://localhost:8080 或 http://你的ECS_IP:8080）">
+        <el-form-item label="后端 API 地址（公网服务器 http://8.136.210.112，本机调试 http://localhost:8080）">
           <el-input v-model="serverUrlInput" placeholder="留空表示网页默认同源代理，桌面端建议填写完整地址" />
         </el-form-item>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+          <el-button size="small" @click="serverUrlInput = 'http://8.136.210.112'">公网服务器 (8.136.210.112)</el-button>
           <el-button size="small" @click="serverUrlInput = 'http://localhost:8080'">本机后端 (localhost:8080)</el-button>
           <el-button size="small" @click="testServerConnection" :loading="testingServer">测试连通性</el-button>
         </div>

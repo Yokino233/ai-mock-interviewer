@@ -13,11 +13,14 @@ export function normalizeServerUrl(url: string): string {
   return `http://${trimmed}`
 }
 
+/** 默认公网服务器（阿里云 ECS，经 Nginx 80 端口反向代理）。可在顶栏「服务器」里改成 http://localhost:8080 本机调试 */
+export const DEFAULT_DESKTOP_SERVER = 'http://8.136.210.112'
+
 export function getSavedServerUrl(): string {
   const saved = normalizeServerUrl(localStorage.getItem(SERVER_URL_KEY) || '')
   if (saved) return saved
-  // Electron 桌面端默认直连本机 8080；浏览器开发模式保持空串走 Vite 代理
-  return isDesktopApp() ? 'http://localhost:8080' : ''
+  // Electron 桌面端默认直连公网服务器；浏览器开发模式保持空串走 Vite 代理
+  return isDesktopApp() ? DEFAULT_DESKTOP_SERVER : ''
 }
 
 export function setServerUrl(url: string): string {

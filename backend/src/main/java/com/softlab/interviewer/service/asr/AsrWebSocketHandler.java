@@ -38,7 +38,7 @@ public class AsrWebSocketHandler extends AbstractWebSocketHandler {
     private final ObjectMapper objectMapper;
     private final Map<String, Recognition> activeRecognitions = new ConcurrentHashMap<>();
 
-    @Value("${app.dashscope.api-key:}")
+    @Value("${app.dashscope.speech-api-key:${app.dashscope.api-key:}}")
     private String apiKey;
 
     @Value("${app.dashscope.asr-model:paraformer-realtime-v2}")
@@ -57,7 +57,7 @@ public class AsrWebSocketHandler extends AbstractWebSocketHandler {
                 "type", "READY",
                 "model", asrModel,
                 "configured", configured,
-                "message", configured ? "实时语音通道已就绪" : "未配置 DASHSCOPE_API_KEY，请使用文字模式作答"
+                "message", configured ? "实时语音通道已就绪" : "未配置 DASHSCOPE_SPEECH_API_KEY / DASHSCOPE_API_KEY，请使用文字模式作答"
         ));
     }
 
