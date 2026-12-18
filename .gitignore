@@ -21,3 +21,4 @@ backend/data/
 .env
 .env.local
 application-local.yml
+*.local.md
