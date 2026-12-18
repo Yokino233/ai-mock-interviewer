@@ -70,6 +70,16 @@ const LATEST_REPORT_ID_KEY = 'ai_interviewer_latest_report_id'
 
 export const latestReportIdRef = ref<string>(sessionStorage.getItem(LATEST_REPORT_ID_KEY) || 'demo')
 
+/**
+ * 当前成长数据的真实来源：'api' = 后端真实记录；'mock' = 后端不可达时的本地示例数据。
+ * 页面必须据此展示「示例数据」标识，避免答辩现场把 Mock 当成真实战绩。
+ */
+export const reportDataSource = ref<'api' | 'mock'>('api')
+
+/** 成长列表请求：超时放宽到 15s，并对网络抖动/5xx 自动重试一次。 */
+const LIST_TIMEOUT_MS = 15000
+const LIST_RETRY_TIMES = 1
+
 export function getLatestReportId(): string {
   const id = sessionStorage.getItem(LATEST_REPORT_ID_KEY) || 'demo'
   if (latestReportIdRef.value !== id) {
@@ -166,17 +176,30 @@ export async function getReport(sessionId: string): Promise<InterviewReport> {
 }
 
 export async function listReports(): Promise<ReportSummary[]> {
-  try {
-    const { data } = await axios.get<ReportSummary[]>('/api/reports', { timeout: 10000 })
-    if (Array.isArray(data)) {
-      return data
+  let lastError: any = null
+
+  // 最多请求 1 + LIST_RETRY_TIMES 次：首次偶发超时/502 时重试一次，避免误降级到 Mock
+  for (let attempt = 0; attempt <= LIST_RETRY_TIMES; attempt++) {
+    try {
+      const { data } = await axios.get<ReportSummary[]>('/api/reports', { timeout: LIST_TIMEOUT_MS })
+      reportDataSource.value = 'api'
+      return Array.isArray(data) ? data : []
+    } catch (err: any) {
+      // 401 交给全局拦截器跳登录页，不伪造假数据
+      if (err?.response?.status === 401) {
+        throw err
+      }
+      lastError = err
+      // 4xx（除 401）属于真实的业务/权限响应，重试无意义，直接降级
+      const status = err?.response?.status
+      if (status && status >= 400 && status < 500) {
+        break
+      }
     }
-    return []
-  } catch (err: any) {
-    // 401 交给全局拦截器跳登录页，不伪造假数据
-    if (err?.response?.status === 401) {
-      throw err
-    }
-    return mockReportList()
   }
+
+  // 真实接口彻底不可用时才回退示例数据，并把来源标记为 mock 供页面提示
+  console.warn('[report] 成长记录接口不可用，已降级为示例数据：', lastError?.message || lastError)
+  reportDataSource.value = 'mock'
+  return mockReportList()
 }

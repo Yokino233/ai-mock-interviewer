@@ -6,8 +6,17 @@
           <div class="growth-header-title">
             <span class="growth-title-dot"></span>
             历史面试记录与能力成长曲线
+            <el-tag
+              v-if="isMockData"
+              class="mock-badge"
+              type="warning"
+              effect="plain"
+              size="small"
+            >
+              示例数据 · 后端未连通
+            </el-tag>
           </div>
-          <div class="growth-header-actions no-print">
+          <div class="growth-header-actions">
             <el-select v-model="roleFilter" placeholder="全部岗位" style="width: 220px;" @change="onFilterChange">
               <el-option label="全部岗位" value="" />
               <el-option label="Java 后端开发工程师" value="java-backend" />
@@ -72,7 +81,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import type { ReportSummary } from '../api/report'
-import { listReports } from '../api/report'
+import { listReports, reportDataSource } from '../api/report'
 
 const router = useRouter()
 
@@ -81,6 +90,9 @@ const records = ref<ReportSummary[]>([])
 const roleFilter = ref('')
 const lineRef = ref<HTMLElement | null>(null)
 let chart: echarts.ECharts | null = null
+
+/** 是否正在展示本地示例数据（后端不可达时的降级结果），需在页面明确标识 */
+const isMockData = computed(() => reportDataSource.value === 'mock')
 
 /** 岗位筛选后的记录（按时间正序，供折线图使用） */
 const filtered = computed(() => {
@@ -218,6 +230,11 @@ onBeforeUnmount(() => {
   border-radius: 2px;
   background: var(--cobalt);
 }
+.mock-badge {
+  font-family: var(--font-sans, system-ui, -apple-system, "Microsoft YaHei", sans-serif);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
 .growth-header-actions {
   display: flex;
   align-items: center;
@@ -236,5 +253,13 @@ onBeforeUnmount(() => {
 }
 .grad-btn:hover {
   background: var(--cobalt-dark) !important;
+}
+
+/* 打印 / 导出 PDF：隐藏筛选与操作按钮，只保留曲线与记录表
+   （此前的 no-print 类定义在 ReportView 的 scoped 样式里，对本组件不生效，故在此单独声明） */
+@media print {
+  .growth-header-actions {
+    display: none !important;
+  }
 }
 </style>
