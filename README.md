@@ -1,6 +1,8 @@
-# AI 模拟面试与能力提升软件
+# 智面 · AI 模拟面试
 
-面向计算机相关专业学生的多模态 AI 模拟面试与能力提升平台。支持 **Java 后端 / Web 前端 / Python 算法** 三大岗位的差异化题库与本地 RAG 知识库检索、基于阿里云 **Paraformer 实时语音识别** 与 **DashScope 大模型** 的沉浸式多轮动态追问、语音副语言特征分析（语速/停顿/口头禅），以及五维量化评估报告与历史成长曲线。
+面向计算机相关专业学生的多模态 AI 模拟面试与能力提升软件（2026 软服实验室新生实训项目）。
+
+系统以全浅色 **「日系人文编辑杂志风」** 打造沉浸式面试体验，完整打通 **Java 后端 / Web 前端 / Python 算法** 三大岗位本地 RAG 混合检索、阿里云 **Paraformer 实时语音转写（ASR）**、**CosyVoice v2 真流式拟真语音播报（TTS）**、**DashScope 多轮动态追问与五维量化评估**、**语音副语言特征分析**、**MySQL 8 多用户隔离** 与 **Electron 便携桌面客户端**，并已正式部署至阿里云 ECS 生产环境。
 
 ---
 
@@ -8,66 +10,119 @@
 
 | 序号 | 赛题要求材料 | 仓库内具体路径 | 说明 |
 | :--- | :--- | :--- | :--- |
-| **1** | 项目源代码 | [`backend/`](./backend/) 与 [`frontend/`](./frontend/) | Spring Boot 3 后端 + Vue 3 前端 |
-| **2** | 本地知识库资料 | [`knowledge-base/`](./knowledge-base/) | 3 大岗位题库 JSON、核心考点 Markdown、评分标准与本地向量索引 |
-| **3** | 工程开发过程文档及相关材料 | [`docs/`](./docs/) | 需求分析、系统设计、测试报告、团队开发日志、分工契约与答辩 PPT |
+| **1** | 项目源代码 | [`backend/`](./backend/)、[`frontend/`](./frontend/)、[`desktop/`](./desktop/) | Spring Boot 3 后端 + Vue 3 前端 + Electron 桌面端外壳 |
+| **2** | 本地知识库资料 | [`knowledge-base/`](./knowledge-base/) | 3 大岗位 45 道结构化题库 JSON、9 篇核心考点 Markdown、岗位评分权重与本地向量缓存（54 个 RAG 切片） |
+| **3** | 工程开发过程文档及相关材料 | [`docs/`](./docs/) | 需求分析、系统设计、测试报告（含 10/10 自动化单测与 TC-01~12 实测）、开发日志、问题清单与答辩材料 |
 
 ---
 
-## 二、核心技术栈
+## 二、核心功能与界面一览
 
-- **后端**：Java 17 + Spring Boot 3.3 + Spring WebSocket + H2/MySQL + 阿里云百炼 DashScope Java SDK
-- **大模型与 RAG**：DashScope `qwen-plus`（实时追问）/ `qwen-max`（多维结构化评估）/ `text-embedding-v3`（本地向量检索 + 关键词混合检索）
-- **实时语音（ASR）**：阿里云百炼 `paraformer-realtime-v2`（前端 Web Audio 16kHz PCM → 后端 WebSocket 代理 → 实时字幕与词级时间戳）
-- **前端**：Vue 3 + Vite + TypeScript + Element Plus + ECharts
+- **多账号登录与数据隔离**：自签 HS256 JWT + PBKDF2 加盐密码，后端全接口强制校验 `session.userId` 归属防横向越权，MySQL 8 持久化个人面试与成长数据。
+- **三大岗位差异化题库与本地 RAG**：支持 Java 后端 / Web 前端 / Python 算法 45 道题 + 54 个 RAG 考点切片，采用中文二元组词法 + DashScope `text-embedding-v3` 向量混合检索，所有提问与复盘均支持**命中考点溯源**；支持粘贴简历生成**定向简历深挖开场题**。
+- **全双工实时语音交互**：前端 Web Audio 采集 16kHz PCM → 后端 WebSocket 代理 `paraformer-realtime-v2` 实时转写并回传词级时间戳；AI 面试官采用 `cosyvoice-v2` **真流式边合成边播报**（`GET /api/tts/stream`，首字延迟 < 1s，4 种真人音色自由切换）。
+- **语音副语言特征分析 + 五维量化报告**：纯 Java 确定性算法统计语速（字/分）、最长停顿（ms）、长停顿次数与防重叠口头禅词频；结合 `qwen-max` 按岗位权重输出五维雷达图、核心优势/待改进点、逐题复盘与**一键导出 PDF（自动展开全部折叠项）**。
+- **独立便携桌面客户端（Electron）**：内置 `127.0.0.1` 安全上下文静态服务并自动放行麦克风权限，打包为免安装单文件 `智面AI模拟面试-1.0.0-win-x64.exe`，默认直连阿里云 ECS 后端，并支持顶栏一键切换本机调试地址。
+
+### 系统真实运行截图
+
+| 登录与多用户认证 | 首页选岗与简历定向配置 |
+| :---: | :---: |
+| ![登录页](docs/screenshots/login-view.png) | ![首页选岗](docs/screenshots/home-view.png) |
+
+| 模拟面试间（实时语音 + 动态追问 + RAG 溯源） | 多维度评估报告（五维雷达图 + 语音特征） |
+| :---: | :---: |
+| ![模拟面试间](docs/screenshots/interview-room.png) | ![评估报告](docs/screenshots/report-view.png) |
+
+| 报告一键导出 PDF（自动展开全量复盘） | 历史成长趋势曲线（多岗位筛选） |
+| :---: | :---: |
+| ![报告导出 PDF](docs/screenshots/report-print.png) | ![成长曲线](docs/screenshots/growth-view.png) |
+
+| 岗位题库与核心考点浏览页 |
+| :---: |
+| ![岗位题库浏览页](docs/screenshots/qbank-view.png) |
 
 ---
 
-## 三、项目目录结构
+## 三、核心技术栈与生产架构
+
+| 层级 | 技术选型 | 核心职责 |
+| :--- | :--- | :--- |
+| **前端 & 桌面端** | Vue 3 + TypeScript + Vite + Element Plus + ECharts + Electron 33 | 日系人文编辑杂志风 UI、Web Audio 16kHz PCM 采样、流式音频播放、本地安全上下文托管与 Windows 便携 `.exe` 打包 |
+| **后端引擎** | Java 17 + Spring Boot 3.3.6 + Spring Data JPA + Spring WebSocket | 面试状态机、动态追问引擎、本地 RAG 混合检索、语音特征分析器、JWT 鉴权拦截与防越权校验 |
+| **AI 与语音模型** | 阿里云百炼 `qwen-plus` / `qwen-max` / `text-embedding-v3` / `paraformer-realtime-v2` / `cosyvoice-v2` | 实时追问、五维结构化评估、语义向量检索、实时语音识别与流式真人语音合成（支持语音独立 Key 隔离） |
+| **数据与部署** | MySQL 8 + Nginx + systemd（阿里云 ECS Ubuntu 22.04） | 业务数据持久化；Nginx 80 端口反代 `/api/**` 与 `/ws/asr`（流式 TTS 关闭 `proxy_buffering`）；systemd 守护常驻与开机自启 |
+
+---
+
+## 四、项目目录结构
 
 ```text
 ai-mock-interviewer/
-├── README.md                     # 项目说明与材料路径索引
-├── backend/                      # [材料1] Spring Boot 3 后端源码
-├── frontend/                     # [材料1] Vue 3 + Vite 前端源码
-├── knowledge-base/               # [材料2] 本地知识库资料与向量索引
+├── README.md                     # 项目说明、截图展示与材料路径索引
+├── backend/                      # [材料1] Spring Boot 3 后端源码（含 10 项 JUnit 自动化测试）
+├── frontend/                     # [材料1] Vue 3 + Vite + TypeScript 前端源码
+├── desktop/                      # [材料1] Electron 桌面客户端外壳与便携打包配置
+├── knowledge-base/               # [材料2] 本地知识库资料（45 题 JSON + 9 篇考点 MD + 向量缓存）
 │   ├── java-backend/
 │   ├── web-frontend/
 │   ├── python-algorithm/
+│   ├── rubrics.json
 │   └── vector-index/
-├── docs/                         # [材料3] 工程开发过程文档与答辩材料
-│   ├── 00-队友分工与接口契约.md
-│   ├── 01-需求分析文档.md
-│   ├── 02-系统设计文档.md
-│   ├── 03-测试报告与用例记录.md
-│   ├── 04-团队开发日志与任务看板.md
-│   └── presentation/
-└── scripts/                      # 启动与辅助脚本
+└── docs/                         # [材料3] 工程开发过程文档、真机截图与答辩材料
+    ├── 00-队友分工与接口契约.md
+    ├── 01-需求分析文档.md
+    ├── 02-系统设计文档.md
+    ├── 03-测试报告与用例记录.md
+    ├── 04-团队开发日志与任务看板.md
+    ├── 05-问题清单与修复建议.md
+    ├── screenshots/              # 7 张全流程真机界面截图
+    └── presentation/             # 答辩分工大纲与成员个人陈述稿
 ```
 
 ---
 
-## 四、基本运行方法
+## 五、运行与部署方法
 
-### 1. 环境准备
-- JDK 17+（推荐直接用 IntelliJ IDEA 打开 `backend/`，使用内置 Maven）
+### 方式一：直接使用便携桌面端（推荐 · 零环境依赖）
+双击运行打包好的 `智面AI模拟面试-1.0.0-win-x64.exe`（默认直连已部署的阿里云 ECS 生产服务器），注册新账号或使用演示账号 `demo` / `demo123` 登录即可体验完整功能；如需连接本地后端，点击顶栏 **「服务器」** 一键切换为 `http://localhost:8080`。
+
+### 方式二：本地开发启动
+
+#### 1. 环境准备
+- JDK 17+（推荐 IntelliJ IDEA，可直接使用内置 Maven）
+- MySQL 8.0+（首次启动将自动创建 `ai_mock_interviewer` 库与数据表，并初始化演示账号 `demo`/`demo123`）
 - Node.js 20+ 与 npm
-- 阿里云百炼 DashScope API Key（需开通 `qwen-plus`、`qwen-max`、`text-embedding-v3` 与 `paraformer-realtime-v2`）
+- 阿里云百炼 DashScope API Key（开通 `qwen-plus`、`qwen-max`、`text-embedding-v3`、`paraformer-realtime-v2`、`cosyvoice-v2`）
 
-### 2. 配置环境变量
-请勿将真实 API Key 提交到 Git 仓库。在运行后端前设置环境变量：
+#### 2. 配置密钥（严禁提交到 Git）
+设置环境变量，或在 `backend/application-local.yml`（已被 `.gitignore` 忽略）中配置：
 
 ```powershell
-$env:DASHSCOPE_API_KEY="sk-你的真实Key"
+$env:DASHSCOPE_API_KEY="sk-你的百炼Key"
+# 可选：为语音服务（Paraformer ASR + CosyVoice TTS）单独指定 Key
+$env:DASHSCOPE_SPEECH_API_KEY="sk-你的语音独立Key"
+# 可选：覆盖默认 MySQL 配置（默认 localhost:3306 / root / root）
+$env:DB_PASSWORD="你的MySQL密码"
 ```
 
-### 3. 启动后端
-在 IntelliJ IDEA 中打开 `backend/`，运行 `AiMockInterviewerApplication`（默认端口 `8080`，内置零配置 H2 文件数据库，亦可切换 MySQL 8）。
-
-### 4. 启动前端
+#### 3. 启动后端与运行自动化测试
 ```powershell
+# 运行全部 10 项单元测试与集成测试（测试阶段自动使用内存 H2，无需外部数据库）
+mvn -f backend/pom.xml test
+
+# 启动后端服务（端口 8080）
+mvn -f backend/pom.xml spring-boot:run
+```
+
+#### 4. 启动前端或打包桌面客户端
+```powershell
+# 启动 Web 开发模式（浏览器访问 http://localhost:5173）
 cd frontend
 npm install
 npm run dev
+
+# 构建前端并打包 Windows 便携版 Electron 客户端（产物输出至 desktop/release/）
+npm --prefix frontend run build
+npm --prefix desktop run build:win
 ```
-浏览器访问 `http://localhost:5173`（**注意**：浏览器麦克风权限仅在 `localhost` 或 `HTTPS` 环境下可用）。
