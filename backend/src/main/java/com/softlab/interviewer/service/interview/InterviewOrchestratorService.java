@@ -7,6 +7,7 @@ import com.softlab.interviewer.entity.InterviewTurnEntity;
 import com.softlab.interviewer.model.InterviewTurnResponse;
 import com.softlab.interviewer.model.QuestionItem;
 import com.softlab.interviewer.model.RagSourceDto;
+import com.softlab.interviewer.model.SessionSummaryDto;
 import com.softlab.interviewer.model.StartInterviewRequest;
 import com.softlab.interviewer.model.SubmitAnswerRequest;
 import com.softlab.interviewer.repository.InterviewSessionRepository;
@@ -272,8 +273,21 @@ public class InterviewOrchestratorService {
         return result;
     }
 
-    public List<InterviewSessionEntity> listSessions() {
-        return sessionRepository.findByUserIdOrderByCreatedAtDesc(AuthContext.getCurrentUserId());
+    public List<SessionSummaryDto> listSessions() {
+        return sessionRepository.findByUserIdOrderByCreatedAtDesc(AuthContext.getCurrentUserId())
+                .stream()
+                .map(s -> new SessionSummaryDto(
+                        s.getId(),
+                        s.getRoleCode(),
+                        s.getRoleName(),
+                        s.getDifficulty(),
+                        s.getStatus(),
+                        s.getCurrentQuestionIndex(),
+                        s.getMaxQuestions(),
+                        s.getCreatedAt(),
+                        s.getCompletedAt()
+                ))
+                .toList();
     }
 
     private void assertSessionOwner(InterviewSessionEntity session) {

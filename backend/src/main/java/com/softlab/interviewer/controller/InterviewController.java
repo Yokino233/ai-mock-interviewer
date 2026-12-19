@@ -1,8 +1,8 @@
 package com.softlab.interviewer.controller;
 
-import com.softlab.interviewer.entity.InterviewSessionEntity;
 import com.softlab.interviewer.model.InterviewTurnResponse;
 import com.softlab.interviewer.model.ReportResponse;
+import com.softlab.interviewer.model.SessionSummaryDto;
 import com.softlab.interviewer.model.StartInterviewRequest;
 import com.softlab.interviewer.model.SubmitAnswerRequest;
 import com.softlab.interviewer.service.eval.EvaluationReportService;
@@ -57,7 +57,7 @@ public class InterviewController {
     }
 
     @GetMapping
-    public List<InterviewSessionEntity> list() {
+    public List<SessionSummaryDto> list() {
         return orchestratorService.listSessions();
     }
 }
