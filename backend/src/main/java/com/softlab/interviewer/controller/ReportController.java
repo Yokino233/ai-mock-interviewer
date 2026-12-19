@@ -30,7 +30,7 @@ public class ReportController {
     }
 
     /**
-     * 供队员 B 的 GrowthView.vue 获取历史面试成绩与成长趋势折线图数据（同时兼容 /api/reports 与 /api/growth）
+     * 供王冰斌 的 GrowthView.vue 获取历史面试成绩与成长趋势折线图数据（同时兼容 /api/reports 与 /api/growth）
      */
     @GetMapping({"/growth", "/reports"})
     public List<Map<String, Object>> getGrowth(@RequestParam(required = false) String roleCode) {

@@ -30,7 +30,7 @@ import java.util.Optional;
 /**
  * 多维度面试评估报告服务：
  * 1. 聚合本场所有轮次的对话与 RAG 命中考点；
- * 2. 调用队员 C 的 VoiceFeatureAnalyzer 计算语速、长停顿与口头禅指标；
+ * 2. 调用阮天怀 的 VoiceFeatureAnalyzer 计算语速、长停顿与口头禅指标；
  * 3. 调用 DashScope (qwen-max) 生成五维评分与逐题复盘，并按 rubrics.json 岗位差异化权重计算总分；
  * 4. 未配置 Key 或网络异常时自动启用本地差异化启发式评估引擎兜底。
  */
