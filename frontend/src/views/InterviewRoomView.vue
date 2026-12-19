@@ -444,7 +444,7 @@ async function submitAnswer() {
       answerMode: mode,
       audioDurationMs: audioDurationMs.value,
       wordTokens: collectedWordTokens.value
-    })
+    }, { timeout: 45000 })
 
     clearAnswer()
     currentQuestionIndex.value = data.currentQuestionIndex
@@ -474,7 +474,18 @@ async function submitAnswer() {
       await finishInterview()
     }
   } catch (err: any) {
-    ElMessage.error(err?.response?.data?.error || '提交回答失败，请重试')
+    // 回滚刚才乐观插入的用户气泡，保留输入框内容以便直接重试
+    if (messages.value.length > 0 && messages.value[messages.value.length - 1].sender === 'user') {
+      messages.value.pop()
+    }
+    const status = err?.response?.status
+    const isTransient = !status || status === 502 || status === 503 || status === 504 || err?.code === 'ECONNABORTED'
+    ElMessage.error(
+      err?.response?.data?.error ||
+        (isTransient
+          ? 'AI 服务短暂繁忙或网络波动，你的回答已保留在输入框，请点击「提交本轮回答」重试'
+          : '提交回答失败，请重试')
+    )
   } finally {
     submitting.value = false
   }
