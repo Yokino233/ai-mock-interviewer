@@ -79,6 +79,7 @@ async function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     title: '智面 · AI 模拟面试',
+    icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#F8F6F0',
     autoHideMenuBar: true,
     webPreferences: {
