@@ -102,7 +102,7 @@
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item :label="`主问题数量：${maxQuestions} 题（每题含动态追问）`">
+              <el-form-item :label="`主问题数量：${maxQuestions} 题（填简历将额外增加 1 道定向题）`">
                 <el-slider v-model="maxQuestions" :min="2" :max="6" :marks="{ 2: '2题', 4: '4题', 6: '6题' }" />
               </el-form-item>
             </el-col>
