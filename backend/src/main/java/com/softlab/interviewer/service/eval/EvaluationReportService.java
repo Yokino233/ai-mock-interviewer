@@ -190,60 +190,65 @@ public class EvaluationReportService {
                 voiceMetrics.fluencySummary(), transcript
         );
 
-        Optional<String> rawOpt = llmService.evaluateJson(systemPrompt, userPrompt);
-        if (rawOpt.isEmpty()) {
-            return Optional.empty();
-        }
-
-        try {
-            String cleaned = stripCodeFence(rawOpt.get());
-            JsonNode root = objectMapper.readTree(cleaned);
-            JsonNode dim = root.path("dimensions");
-
-            ReportResponse.DimensionScores scores = new ReportResponse.DimensionScores(
-                    clampScore(dim.path("technicalAccuracy").asInt(70)),
-                    clampScore(dim.path("knowledgeDepth").asInt(68)),
-                    clampScore(dim.path("logicClarity").asInt(72)),
-                    clampScore(dim.path("communication").asInt(75)),
-                    clampScore(dim.path("roleFit").asInt(70))
-            );
-            int overall = computeWeightedOverall(scores, rubric);
-
-            List<ReportResponse.QuestionReview> reviews = new ArrayList<>();
-            JsonNode reviewArr = root.path("questionReviews");
-            for (int i = 0; i < turns.size(); i++) {
-                InterviewTurnEntity t = turns.get(i);
-                JsonNode rNode = (reviewArr.isArray() && i < reviewArr.size()) ? reviewArr.get(i) : null;
-                int qScore = rNode != null ? clampScore(rNode.path("score").asInt(overall)) : overall;
-                String feedback = rNode != null && !rNode.path("feedback").asText().isBlank()
-                        ? rNode.path("feedback").asText()
-                        : "回答切题，建议结合底层原理与工程实践进一步展开。";
-                reviews.add(new ReportResponse.QuestionReview(
-                        t.getQuestionText(),
-                        t.getUserAnswer(),
-                        qScore,
-                        feedback,
-                        parseRagSources(t.getRagSourcesJson())
-                ));
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            Optional<String> rawOpt = llmService.evaluateJson(systemPrompt, userPrompt);
+            if (rawOpt.isEmpty()) {
+                return Optional.empty();
             }
 
-            return Optional.of(new ReportResponse(
-                    session.getId(),
-                    session.getRoleCode(),
-                    session.getRoleName(),
-                    LocalDateTime.now().format(TIME_FMT),
-                    overall,
-                    scores,
-                    voiceMetrics,
-                    readStringList(root.path("strengths"), List.of("具备基本的岗位知识框架，能够围绕问题作答。")),
-                    readStringList(root.path("weaknesses"), List.of("部分深层追问细节仍有补充空间。")),
-                    readStringList(root.path("suggestions"), List.of("建议结合本地知识库核心考点逐项复盘并加强结构化表达。")),
-                    reviews
-            ));
-        } catch (Exception e) {
-            log.warn("Failed to parse LLM evaluation JSON, falling back to heuristic evaluator: {}", e.getMessage());
-            return Optional.empty();
+            try {
+                String cleaned = stripCodeFence(rawOpt.get());
+                JsonNode root = objectMapper.readTree(cleaned);
+                if (!root.isObject() || !root.path("dimensions").isObject()) {
+                    throw new IllegalArgumentException("LLM 返回 JSON 缺少 dimensions 对象");
+                }
+                JsonNode dim = root.path("dimensions");
+
+                ReportResponse.DimensionScores scores = new ReportResponse.DimensionScores(
+                        clampScore(dim.path("technicalAccuracy").asInt(70)),
+                        clampScore(dim.path("knowledgeDepth").asInt(68)),
+                        clampScore(dim.path("logicClarity").asInt(72)),
+                        clampScore(dim.path("communication").asInt(75)),
+                        clampScore(dim.path("roleFit").asInt(70))
+                );
+                int overall = computeWeightedOverall(scores, rubric);
+
+                List<ReportResponse.QuestionReview> reviews = new ArrayList<>();
+                JsonNode reviewArr = root.path("questionReviews");
+                for (int i = 0; i < turns.size(); i++) {
+                    InterviewTurnEntity t = turns.get(i);
+                    JsonNode rNode = (reviewArr.isArray() && i < reviewArr.size()) ? reviewArr.get(i) : null;
+                    int qScore = rNode != null ? clampScore(rNode.path("score").asInt(overall)) : overall;
+                    String feedback = rNode != null && !rNode.path("feedback").asText().isBlank()
+                            ? rNode.path("feedback").asText()
+                            : "回答切题，建议结合底层原理与工程实践进一步展开。";
+                    reviews.add(new ReportResponse.QuestionReview(
+                            t.getQuestionText(),
+                            t.getUserAnswer(),
+                            qScore,
+                            feedback,
+                            parseRagSources(t.getRagSourcesJson())
+                    ));
+                }
+
+                return Optional.of(new ReportResponse(
+                        session.getId(),
+                        session.getRoleCode(),
+                        session.getRoleName(),
+                        LocalDateTime.now().format(TIME_FMT),
+                        overall,
+                        scores,
+                        voiceMetrics,
+                        readStringList(root.path("strengths"), List.of("具备基本的岗位知识框架，能够围绕问题作答。")),
+                        readStringList(root.path("weaknesses"), List.of("部分深层追问细节仍有补充空间。")),
+                        readStringList(root.path("suggestions"), List.of("建议结合本地知识库核心考点逐项复盘并加强结构化表达。")),
+                        reviews
+                ));
+            } catch (Exception e) {
+                log.warn("Failed to parse LLM evaluation JSON on attempt {}/2: {}", attempt, e.getMessage());
+            }
         }
+        return Optional.empty();
     }
 
     private ReportResponse buildHeuristicReport(InterviewSessionEntity session,
