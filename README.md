@@ -6,13 +6,14 @@
 
 ---
 
-## 一、提交材料路径索引（对应赛题第六章第 1–3 项）
+## 一、提交材料路径索引（对应赛题第六章第 1–4 项）
 
 | 序号 | 赛题要求材料 | 仓库内具体路径 | 说明 |
 | :--- | :--- | :--- | :--- |
 | **1** | 项目源代码 | [`backend/`](./backend/)、[`frontend/`](./frontend/)、[`desktop/`](./desktop/) | Spring Boot 3 后端 + Vue 3 前端 + Electron 桌面端外壳 |
 | **2** | 本地知识库资料 | [`knowledge-base/`](./knowledge-base/) | 3 大岗位 45 道结构化题库 JSON、9 篇核心考点 Markdown、岗位评分权重与本地向量缓存（54 个 RAG 切片） |
 | **3** | 工程开发过程文档及相关材料 | [`docs/`](./docs/) | 需求分析、系统设计、测试报告（含 10/10 自动化单测与 TC-01~12 实测）、开发日志、问题清单与答辩材料 |
+| **4** | 项目 Git 远程仓库链接 | [github.com/Yokino233/ai-mock-interviewer](https://github.com/Yokino233/ai-mock-interviewer.git) | 按赛题要求使用 GitHub 托管，保留按天分批的提交记录、4 人专属分支与合并历史 |
 
 ---
 
