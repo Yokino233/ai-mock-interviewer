@@ -8,6 +8,7 @@ public record SubmitAnswerRequest(
         String answerText,
         String answerMode,
         Long audioDurationMs,
-        List<VoiceFeatureAnalyzer.WordToken> wordTokens
+        List<VoiceFeatureAnalyzer.WordToken> wordTokens,
+        Integer turnIndex
 ) {
 }

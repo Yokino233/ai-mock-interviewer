@@ -35,7 +35,7 @@ public class AuthService {
             demo.setId(AuthContext.DEFAULT_USER_ID);
             demo.setUsername("demo");
             demo.setNickname("演示同学");
-            demo.setPasswordHash(jwtTokenService.hashPassword(java.util.UUID.randomUUID().toString()));
+            demo.setPasswordHash(jwtTokenService.hashPassword(UUID.randomUUID().toString()));
             demo.setTargetRole("java-backend");
             demo.setCreatedAt(LocalDateTime.now());
             userRepository.save(demo);

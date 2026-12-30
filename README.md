@@ -1,137 +1,80 @@
 # 智面 · AI 模拟面试
 
-面向计算机相关专业学生的多模态 AI 模拟面试与能力提升软件（2026 软服实验室新生实训项目）。
+用一次面试回答，观察系统如何选择追问、检索考点、生成反馈，并在网络重试时避免重复评分。支持 Java 后端、Web 前端和 Python 算法三个方向。
 
-系统以全浅色 **「日系人文编辑杂志风」** 打造沉浸式面试体验，完整打通 **Java 后端 / Web 前端 / Python 算法** 三大岗位本地 RAG 混合检索、阿里云 **Paraformer 实时语音转写（ASR）**、**CosyVoice v2 真流式拟真语音播报（TTS）**、**DashScope 多轮动态追问与五维量化评估**、**语音副语言特征分析**、**MySQL 8 多用户隔离** 与 **Electron 便携桌面客户端**，参赛时曾部署至云端。
+**[64 秒界面导览](docs/operations/demo.mp4)　[下载 MP4](https://github.com/Yokino233/ai-mock-interviewer/raw/refs/heads/main/docs/operations/demo.mp4)　[快速启动](#快速启动)　[系统架构和时序图](docs/operations/design.md)　[并发验证](docs/idempotency/README.md)　[检索评测](docs/rag-eval/README.md)**
 
----
+![智面面试间，左侧为问答和考点，右侧为语音或文字输入](docs/screenshots/interview-room.png)
 
-## 一、提交材料路径索引（对应赛题第六章第 1–4 项）
+## 三个可以复现的问题
 
-| 序号 | 赛题要求材料 | 仓库内具体路径 | 说明 |
-| :--- | :--- | :--- | :--- |
-| **1** | 项目源代码 | [`backend/`](./backend/)、[`frontend/`](./frontend/)、[`desktop/`](./desktop/) | Spring Boot 3 后端 + Vue 3 前端 + Electron 桌面端外壳 |
-| **2** | 本地知识库资料 | [`knowledge-base/`](./knowledge-base/) | 3 大岗位 45 道结构化题库 JSON、9 篇核心考点 Markdown、岗位评分权重与本地向量缓存（54 个 RAG 切片） |
-| **3** | 工程开发过程文档及相关材料 | [`docs/`](./docs/) | 需求分析、系统设计、测试报告（含 10/10 自动化单测与 TC-01~12 实测）、开发日志、问题清单与答辩材料 |
-| **4** | 项目 Git 远程仓库链接 | [github.com/Yokino233/ai-mock-interviewer](https://github.com/Yokino233/ai-mock-interviewer.git) | 按赛题要求使用 GitHub 托管，保留按天分批的提交记录、4 人专属分支与合并历史 |
+| 问题 | 实现与结果 | 复核入口 |
+|---|---|---|
+| 同一轮回答连点提交，能否只生成一道追问？ | 按会话和轮次识别重试，数据库租约协调写入，回执随回答提交。两批各 32 个并发请求分别只触发一次追问、一次评分。 | [逐轮计数](docs/idempotency/measurements.txt) |
+| 明明检索到了正确文档，为什么摘要里找不到考点？ | 按二级标题切分文档，在命中章节内按查询词选取摘要。36 道自建题的混合检索 Top-3 摘要关键词命中数从 21 提高到 33。 | [评测方法与失败例](docs/rag-eval/README.md) |
+| 不同请求同时进入，如何控制模型用量？ | 每个用户使用 Redis 滑动窗口。测试窗口设为 4 秒 5 次，32 个并发新请求中放行 5 个，另外 27 个返回 429。 | [限流、缓存与压测](docs/operations/README.md) |
 
-### 团队成员与分工
+这些数据来自本地实验。命中指标只检查摘要中的关键词，模型计数按应用服务入口统计。报告缓存默认关闭，可按部署环境启用。
 
-| 成员 | 角色定位 | 核心职责与贡献 |
-| :--- | :--- | :--- |
-| **核心开发** | 项目负责人 · 总体架构与核心开发 | 负责项目架构设计、接口契约冻结、Git 分支统筹与每日代码 Review 合并；开发 Spring Boot 3 + MySQL 8 核心后端引擎、RAG 混合检索、多轮追问、JWT 鉴权防越权、Paraformer/CosyVoice 实时语音链路、面试间与全站视觉重构、Electron 便携桌面端及答辩 PPT |
-| **题库开发** | 知识库与题库负责人 | 建设三大岗位 45 道结构化题库 JSON 与 9 篇核心考点 Markdown（54 个 RAG 切片）；开发 `QuestionBankView.vue` 题库浏览页；执笔 `01-需求分析文档.md` |
-| **报告开发** | 评估可视化与云端部署负责人 | 开发 `ReportView.vue` 五维雷达图/PDF 自动全展开导出与 `GrowthView.vue` 成长曲线；负责阿里云 ECS（Ubuntu 22.04 + MySQL 8 + Nginx 80 反代 + systemd）部署运维、6 场真机压测与 5 项越权探测；执笔 `02-系统设计文档.md` |
-| **语音与测试** | 语音算法与质量保障负责人 | 实现纯 Java 确定性 `VoiceFeatureAnalyzer` 语音指标算法与 7 项边界单元测试；执笔 `03-测试报告与用例记录.md`（12 条用例 + 7 项 Bug 闭环）与 `04-团队开发日志与任务看板.md` |
+## 快速启动
 
----
+### 本机容器环境
 
-## 二、核心功能与界面一览
-
-- **多账号登录与数据隔离**：自签 HS256 JWT + PBKDF2 加盐密码，后端全接口强制校验 `session.userId` 归属防横向越权，MySQL 8 持久化个人面试与成长数据。
-- **三大岗位差异化题库与本地 RAG**：支持 Java 后端 / Web 前端 / Python 算法 45 道题 + 54 个 RAG 考点切片，采用中文二元组词法 + DashScope `text-embedding-v3` 向量混合检索，所有提问与复盘均支持**命中考点溯源**；支持粘贴简历生成**定向简历深挖开场题**。
-- **全双工实时语音交互**：前端 Web Audio 采集 16kHz PCM → 后端 WebSocket 代理 `paraformer-realtime-v2` 实时转写并回传词级时间戳；AI 面试官采用 `cosyvoice-v2` **真流式边合成边播报**（`GET /api/tts/stream`，首字延迟 < 1s，4 种真人音色自由切换）。
-- **语音副语言特征分析 + 五维量化报告**：纯 Java 确定性算法统计语速（字/分）、最长停顿（ms）、长停顿次数与防重叠口头禅词频；结合 `qwen-max` 按岗位权重输出五维雷达图、核心优势/待改进点、逐题复盘与**一键导出 PDF（自动展开全部折叠项）**。
-- **桌面端** 使用 Electron。公开源码默认连接本地后端，原便携客户端已下架。
-
-### 系统真实运行截图
-
-| 登录与多用户认证 | 首页选岗与简历定向配置 |
-| :---: | :---: |
-| 截图已省略 | ![首页选岗](docs/screenshots/home-view.png) |
-
-| 模拟面试间（实时语音 + 动态追问 + RAG 溯源） | 多维度评估报告（五维雷达图 + 语音特征） |
-| :---: | :---: |
-| ![模拟面试间](docs/screenshots/interview-room.png) | ![评估报告](docs/screenshots/report-view.png) |
-
-| 报告一键导出 PDF（自动展开全量复盘） | 历史成长趋势曲线（多岗位筛选） |
-| :---: | :---: |
-| ![报告导出 PDF](docs/screenshots/report-print.png) | 截图已省略 |
-
-| 岗位题库与核心考点浏览页 |
-| :---: |
-| ![岗位题库浏览页](docs/screenshots/qbank-view.png) |
-
----
-
-## 三、核心技术栈与生产架构
-
-| 层级 | 技术选型 | 核心职责 |
-| :--- | :--- | :--- |
-| **前端 & 桌面端** | Vue 3 + TypeScript + Vite + Element Plus + ECharts + Electron 33 | 日系人文编辑杂志风 UI、Web Audio 16kHz PCM 采样、流式音频播放、本地安全上下文托管与 Windows 便携 `.exe` 打包 |
-| **后端引擎** | Java 17 + Spring Boot 3.3.6 + Spring Data JPA + Spring WebSocket | 面试状态机、动态追问引擎、本地 RAG 混合检索、语音特征分析器、JWT 鉴权拦截与防越权校验 |
-| **AI 与语音模型** | 阿里云百炼 `qwen-plus` / `qwen-max` / `text-embedding-v3` / `paraformer-realtime-v2` / `cosyvoice-v2` | 实时追问、五维结构化评估、语义向量检索、实时语音识别与流式真人语音合成（支持语音独立 Key 隔离） |
-| **数据与部署** | MySQL 8 + Nginx + systemd（阿里云 ECS Ubuntu 22.04） | 业务数据持久化；Nginx 80 端口反代 `/api/**` 与 `/ws/asr`（流式 TTS 关闭 `proxy_buffering`）；systemd 守护常驻与开机自启 |
-
----
-
-## 四、项目目录结构
-
-```text
-ai-mock-interviewer/
-├── README.md                     # 项目说明、截图展示与材料路径索引
-├── backend/                      # [材料1] Spring Boot 3 后端源码（含 10 项 JUnit 自动化测试）
-├── frontend/                     # [材料1] Vue 3 + Vite + TypeScript 前端源码
-├── desktop/                      # [材料1] Electron 桌面客户端外壳与便携打包配置
-├── knowledge-base/               # [材料2] 本地知识库资料（45 题 JSON + 9 篇考点 MD + 向量缓存）
-│   ├── java-backend/
-│   ├── web-frontend/
-│   ├── python-algorithm/
-│   ├── rubrics.json
-│   └── vector-index/
-└── docs/                         # [材料3] 工程开发过程文档、真机截图与答辩材料
-    ├── 00-队友分工与接口契约.md
-    ├── 01-需求分析文档.md
-    ├── 02-系统设计文档.md
-    ├── 03-测试报告与用例记录.md
-    ├── 04-团队开发日志与任务看板.md
-    ├── 05-问题清单与修复建议.md
-    ├── screenshots/              # 7 张全流程真机界面截图
-```
-
----
-
-## 五、运行与部署方法
-
-### 参赛版本说明
-旧版便携客户端已下架。请在本地从源码构建，或参考主分支的离线演示说明。
-
-### 方式二：本地开发启动
-
-#### 1. 环境准备
-- JDK 17+（推荐 IntelliJ IDEA，可直接使用内置 Maven）
-- MySQL 8.0+（首次启动将自动创建 `ai_mock_interviewer` 库与数据表，并初始化演示账号 `demo`）
-- Node.js 20+ 与 npm
-- 阿里云百炼 DashScope API Key（开通 `qwen-plus`、`qwen-max`、`text-embedding-v3`、`paraformer-realtime-v2`、`cosyvoice-v2`）
-
-#### 2. 配置密钥（严禁提交到 Git）
-设置环境变量，或在 `backend/application-local.yml`（已被 `.gitignore` 忽略）中配置：
+Windows 安装 Docker Compose v2 后在项目根目录运行以下命令。首次启动生成本机配置，构建 Web 和后端镜像，启动 MySQL 与 Redis，等待健康检查，最后请求示例报告。仅在本机 8180 端口提供访问。
 
 ```powershell
-$env:DASHSCOPE_API_KEY="sk-你的百炼Key"
-# 可选：为语音服务（Paraformer ASR + CosyVoice TTS）单独指定 Key
-$env:DASHSCOPE_SPEECH_API_KEY="sk-你的语音独立Key"
-# 可选：覆盖默认 MySQL 配置（默认 localhost:3306 / root / root）
-$env:DB_PASSWORD="你的MySQL密码"
+./deploy/start.ps1
 ```
 
-#### 3. 启动后端与运行自动化测试
-```powershell
-# 运行全部 10 项单元测试与集成测试（测试阶段自动使用内存 H2，无需外部数据库）
-mvn -f backend/pom.xml test
+浏览器打开 [本地智面](http://127.0.0.1:8180)。不配置模型密钥也可以使用文字答题、词法检索与本地评分。容器环境只读取显式设置的 ZHIMIAN_DEMO_KEY。停止用 `docker compose --env-file deploy/.env down`。不要提交生成的环境文件。
 
-# 启动后端服务（端口 8080）
+### 单机离线演示
+
+准备 JDK 17、Maven、Node 22 和 Python 3.10+。首次构建需下载依赖，默认输出到 backend/target/offline-demo。使用内存 H2 和本地题库，不带个人配置，进程结束后不保存作答。操作系统上没有 Docker 时也可用。
+
+```powershell
+cd frontend
+npm ci
+cd ..
+python deploy/build-demo.py
+cd backend/target/offline-demo
+java -jar zhimian.jar
+```
+
+打开 [离线演示](http://127.0.0.1:8181)，选择演示登录。桌面客户端默认访问本机服务，已有手动设置优先。更新前后端时需同步新客户端的 turnIndex 字段。
+
+## 从源码运行
+
+使用 JDK 17、Maven、MySQL 8 和 Node.js 22。在环境变量中设置 `DB_USER`、`DB_PASSWORD`，为应用分配独立的数据库账号。可用 DB_HOST、DB_PORT 和 DB_NAME 覆盖连接参数。服务未设置 JWT_SECRET 时使用临时随机签名密钥，重启后原令牌失效。部署多个实例时，应通过密钥管理服务为各实例注入同一个高强度随机值。
+
+按需设置 DASHSCOPE_API_KEY 和 DASHSCOPE_SPEECH_API_KEY。后者未设置时语音服务复用前者。本机配置可以写入 backend/application-local.yml。请勿提交密钥、个人简历或作答数据。演示登录使用共享账号，请只使用虚构内容。
+
+在项目根目录分别打开两个终端。
+
+```sh
 mvn -f backend/pom.xml spring-boot:run
 ```
 
-#### 4. 启动前端或打包桌面客户端
-```powershell
-# 启动 Web 开发模式（浏览器访问 http://localhost:5173）
-cd frontend
-npm install
-npm run dev
-
-# 构建前端并打包 Windows 便携版 Electron 客户端（产物输出至 desktop/release/）
-npm --prefix frontend run build
-npm --prefix desktop run build:win
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run dev
 ```
+
+后端默认监听 8080 端口。前端地址以 Vite 输出为准。桌面客户端构建前，先在 desktop 目录安装依赖。
+
+## 参赛版本与后续改进
+
+智面由四人团队在实训期间开发并参赛。团队分工涵盖核心面试流程与架构、题库与知识库、报告与成长可视化、语音特征与质量验证。参赛后的改进包括检索切片与摘要选择、并发幂等、用户限流和报告缓存实验。
+
+| 模块 | 主要实现 |
+| --- | --- |
+| 面试与追问 | Java 17、Spring Boot 3、JPA 和 MySQL 8 管理面试轮次、资源归属与重试。 |
+| 考点检索 | 将 45 道题和 38 个 Markdown 章节建立索引，结合词法与向量检索，回答时展示考点来源。 |
+| 语音与评分 | WebSocket 传输语音，接入 Paraformer 与 CosyVoice。评估报告提供五维评分、逐题复盘和 PDF 导出。 |
+| 界面与客户端 | Vue 3、TypeScript、ECharts 和 Electron 支持选岗、面试、报告与成长记录。 |
+
+[参赛版功能测试记录](docs/03-测试报告与用例记录.md) 反映当时版本。当前版本的实验环境、命令、数据和限制分别见 [检索对照](docs/rag-eval/README.md)、[并发幂等](docs/idempotency/README.md) 与 [限流和报告缓存](docs/operations/README.md)。
+
+| 选岗 | 评估报告 |
+| --- | --- |
+| ![选岗与配置](docs/screenshots/home-view.png) | ![评估报告](docs/screenshots/report-view.png) |

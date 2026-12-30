@@ -19,10 +19,17 @@
 
     <properties>
         <java.version>17</java.version>
+        <netty.version>4.1.121.Final</netty.version>
+        <reactor-bom.version>2024.0.6</reactor-bom.version>
         <dashscope.version>2.18.2</dashscope.version>
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>io.lettuce</groupId>
+            <artifactId>lettuce-core</artifactId>
+            <version>6.5.5.RELEASE</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

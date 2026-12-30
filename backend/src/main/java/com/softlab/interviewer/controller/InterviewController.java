@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 import java.util.Map;
 
@@ -31,8 +33,9 @@ public class InterviewController {
     }
 
     @PostMapping("/start")
-    public InterviewTurnResponse start(@RequestBody(required = false) StartInterviewRequest request) {
-        return orchestratorService.startInterview(request);
+    public InterviewTurnResponse start(@RequestBody(required = false) StartInterviewRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        return orchestratorService.startInterview(request, key);
     }
 
     @PostMapping("/{sessionId}/answer")
@@ -47,8 +50,9 @@ public class InterviewController {
     }
 
     @GetMapping("/{sessionId}/demo-answer")
-    public Map<String, String> demoAnswer(@PathVariable String sessionId) {
-        return Map.of("answer", orchestratorService.generateDemoAnswer(sessionId));
+    public Map<String, String> demoAnswer(@PathVariable String sessionId,
+            @RequestParam(required = false) Integer turnIndex) {
+        return Map.of("answer", orchestratorService.generateDemoAnswer(sessionId, turnIndex));
     }
 
     @GetMapping("/{sessionId}")

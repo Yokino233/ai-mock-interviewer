@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
+import java.util.regex.Pattern;
 
 /**
  * 本地知识库管理服务：负责加载三大岗位的题库 JSON、核心考点 Markdown 切片以及差异化评分权重 rubrics.json。
@@ -215,28 +216,19 @@ public class KnowledgeBaseService {
         return Collections.unmodifiableList(chunks);
     }
 
-    private List<RagChunk> splitMarkdownToChunks(String roleCode, String docName, String markdown) {
+    // Match level-two headings at the start of each line; do not index a bare document title.
+    private static final Pattern SECTION_START = Pattern.compile("(?m)(?=^##[\\t ]+\\S)");
+
+    static List<RagChunk> splitMarkdownToChunks(String roleCode, String docName, String markdown) {
         List<RagChunk> result = new ArrayList<>();
-        String[] sections = markdown.split("(?=^##\\s+)", -1);
-        int idx = 0;
-        for (String sec : sections) {
-            String trimmed = sec.trim();
-            if (trimmed.length() < 20) {
-                continue;
-            }
-            String firstLine = trimmed.lines().findFirst().orElse(docName).replaceAll("^#+\\s*", "").trim();
-            result.add(new RagChunk(
-                    docName + "#sec-" + idx,
-                    roleCode,
-                    docName,
-                    firstLine,
-                    trimmed,
-                    null
-            ));
-            idx++;
-        }
-        if (result.isEmpty() && !markdown.isBlank()) {
-            result.add(new RagChunk(docName + "#sec-0", roleCode, docName, docName, markdown.trim(), null));
+        String[] sections = SECTION_START.split(markdown.strip());
+        for (int i = 0; i < sections.length; i++) {
+            String text = sections[i].strip();
+            if (text.isEmpty()) continue;
+            if (i == 0 && sections.length > 1 && text.matches("#[ \\t]+[^\\r\\n]+")) continue;
+            String title = text.lines().findFirst().orElse(docName).replaceFirst("^#+\\s*", "");
+            result.add(new RagChunk(docName + "#sec-" + result.size(), roleCode, docName,
+                    title, text, null));
         }
         return result;
     }

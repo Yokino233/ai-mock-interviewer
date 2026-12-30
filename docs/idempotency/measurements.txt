@@ -1,0 +1,10 @@
+baseline / counting double
+PROBE round=1 n=32 answersOK=32 answerVariants=32 answered=1 nextRows=32 chat=32 embed=32 reportsOK=32 reportVariants=32 reportRows=1 eval=32
+PROBE round=2 n=32 answersOK=32 answerVariants=32 answered=1 nextRows=32 chat=32 embed=32 reportsOK=32 reportVariants=32 reportRows=1 eval=32
+PROBE round=3 n=32 answersOK=32 answerVariants=32 answered=1 nextRows=32 chat=32 embed=32 reportsOK=32 reportVariants=32 reportRows=1 eval=32
+patched / counting double + real smoke
+PROBE round=1 n=32 answersOK=32 answerVariants=1 answered=1 nextRows=1 chat=1 embed=1 reportsOK=32 reportVariants=1 reportRows=1 eval=1
+PROBE round=2 n=32 answersOK=32 answerVariants=1 answered=1 nextRows=1 chat=1 embed=1 reportsOK=32 reportVariants=1 reportRows=1 eval=1
+PROBE round=3 n=32 answersOK=32 answerVariants=1 answered=1 nextRows=1 chat=1 embed=1 reportsOK=32 reportVariants=1 reportRows=1 eval=1
+LIVE n=32 answersOK=32 reportsOK=32 chat=1 embed=1 eval=1 nextRows=1 reportRows=1
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 22.18 s -- in com.softlab.interviewer.InterviewConcurrencyTest

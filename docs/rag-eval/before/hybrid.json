@@ -1,0 +1,649 @@
+[ {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "java-backend/01-concurrency-core.md",
+    "snippet" : "# Java 后端核心考点：并发容器与锁优化 ## 1. ConcurrentHashMap (JDK 1.7 vs JDK 1.8) - **JDK 1.7**：采用 `Segment` 分段锁（继承 `ReentrantLock`），默认并发度为 16，锁粒度是整个 Segment 数组片段。 - **JDK 1....",
+    "score" : 0.537
+  }, {
+    "docName" : "java-backend/questions.json#java-010",
+    "snippet" : "题目：JDK 1.8 中 HashMap 的 put 流程是怎样的？为什么要引入红黑树，树化阈值为什么是 8？ 参考要点：put 时先计算扰动后的 hash，定位桶；桶为空则 CAS/直接插入，否则遍历链表或红黑树，key 相同则覆盖 value；JDK 1.8 采用尾插法，避免 1.7 头插法在并发扩容时形成环形链表...",
+    "score" : 0.445
+  }, {
+    "docName" : "java-backend/questions.json#java-001",
+    "snippet" : "题目：请结合底层数据结构，说说 ConcurrentHashMap 在 JDK 1.8 中的线程安全实现原理。 参考要点：底层采用 Node 数组 + 链表 + 红黑树结构；放弃 JDK 1.7 的 Segment 分段锁，改用 CAS + synchronized 锁住单个哈希桶头节点；通过 sizeCtl 控制初始...",
+    "score" : 0.438
+  } ],
+  "role" : "java-backend",
+  "expectedPattern" : "Segment|分段锁",
+  "query" : "并发哈希表从 JDK 7 到 8 后，锁的粒度怎么变了？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "java-backend/questions.json#java-005",
+    "snippet" : "题目：MySQL 的 InnoDB 为什么选择 B+ 树作为索引结构？谈谈聚簇索引、回表与最左前缀原则。 参考要点：B+ 树非叶子节点只存键值、不存数据，单页能容纳更多索引项，树高通常 3 层即可支撑千万级数据，磁盘 IO 次数少；叶子节点用双向链表串联，天然支持范围查询与排序，避免 B 树的中序遍历；聚簇索引叶子节点...",
+    "score" : 0.564
+  }, {
+    "docName" : "java-backend/02-mysql-index-transaction.md",
+    "snippet" : "# Java 后端核心考点：MySQL 索引与事务 ## 1. 索引结构与选型 - **为什么是 B+ 树**：InnoDB 以 16KB 页为磁盘 IO 单位。B+ 树非叶子节点只存键值，单页可容纳上千个索引项，三百万级数据通常 3 层即可覆盖，一次查询最多 2~3 次磁盘 IO；B 树非叶子节点也存数据，扇出小、树...",
+    "score" : 0.49
+  }, {
+    "docName" : "java-backend/questions.json#java-010",
+    "snippet" : "题目：JDK 1.8 中 HashMap 的 put 流程是怎样的？为什么要引入红黑树，树化阈值为什么是 8？ 参考要点：put 时先计算扰动后的 hash，定位桶；桶为空则 CAS/直接插入，否则遍历链表或红黑树，key 相同则覆盖 value；JDK 1.8 采用尾插法，避免 1.7 头插法在并发扩容时形成环形链表...",
+    "score" : 0.395
+  } ],
+  "role" : "java-backend",
+  "expectedPattern" : "双向链表|叶子链表",
+  "query" : "为什么数据库范围查询喜欢用 B+ 树，叶子之间怎么连接？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "java-backend/questions.json#java-005",
+    "snippet" : "题目：MySQL 的 InnoDB 为什么选择 B+ 树作为索引结构？谈谈聚簇索引、回表与最左前缀原则。 参考要点：B+ 树非叶子节点只存键值、不存数据，单页能容纳更多索引项，树高通常 3 层即可支撑千万级数据，磁盘 IO 次数少；叶子节点用双向链表串联，天然支持范围查询与排序，避免 B 树的中序遍历；聚簇索引叶子节点...",
+    "score" : 0.445
+  }, {
+    "docName" : "java-backend/02-mysql-index-transaction.md",
+    "snippet" : "# Java 后端核心考点：MySQL 索引与事务 ## 1. 索引结构与选型 - **为什么是 B+ 树**：InnoDB 以 16KB 页为磁盘 IO 单位。B+ 树非叶子节点只存键值，单页可容纳上千个索引项，三百万级数据通常 3 层即可覆盖，一次查询最多 2~3 次磁盘 IO；B 树非叶子节点也存数据，扇出小、树...",
+    "score" : 0.422
+  }, {
+    "docName" : "java-backend/questions.json#java-002",
+    "snippet" : "题目：高并发秒杀场景下，如何防止商品超卖并保证 Redis 与 MySQL 的最终一致性？ 参考要点：Redis + Lua 脚本实现原子扣减库存，挡住绝大部分并发流量；异步消息队列削峰填谷，消费者幂等落库；数据库乐观锁（version 或 stock > 0 条件更新）兜底防超卖；延迟双删或基于 Binlog（Can...",
+    "score" : 0.353
+  } ],
+  "role" : "java-backend",
+  "expectedPattern" : "覆盖索引|Using index",
+  "query" : "联合索引怎样让查询不用回表？"
+}, {
+  "rank" : 2,
+  "hits" : [ {
+    "docName" : "java-backend/02-mysql-index-transaction.md",
+    "snippet" : "# Java 后端核心考点：MySQL 索引与事务 ## 1. 索引结构与选型 - **为什么是 B+ 树**：InnoDB 以 16KB 页为磁盘 IO 单位。B+ 树非叶子节点只存键值，单页可容纳上千个索引项，三百万级数据通常 3 层即可覆盖，一次查询最多 2~3 次磁盘 IO；B 树非叶子节点也存数据，扇出小、树...",
+    "score" : 0.481
+  }, {
+    "docName" : "java-backend/questions.json#java-006",
+    "snippet" : "题目：请解释 InnoDB 的 MVCC 实现机制，以及它如何解决不可重复读与幻读问题。 参考要点：每行记录隐藏字段 DB_TRX_ID、DB_ROLL_PTR、DB_ROW_ID，配合 undo log 形成版本链；ReadView 包含 m_ids、min_trx_id、max_trx_id、creator_trx...",
+    "score" : 0.445
+  }, {
+    "docName" : "java-backend/questions.json#java-009",
+    "snippet" : "题目：请说明 Redis 缓存穿透、击穿、雪崩的区别与应对方案，以及 RDB 与 AOF 的取舍。 参考要点：穿透：查询不存在的数据，用布隆过滤器或缓存空值（短过期）拦截；击穿：热点 key 过期瞬时高并发打到 DB，用互斥锁重建或逻辑过期 + 异步刷新；雪崩：大量 key 同时失效或 Redis 宕机，用过期时间加随...",
+    "score" : 0.392
+  } ],
+  "role" : "java-backend",
+  "expectedPattern" : "ReadView|Read View",
+  "query" : "为什么同一事务中 RC 与 RR 两次快照读的结果可能不一样？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "java-backend/questions.json#java-006",
+    "snippet" : "题目：请解释 InnoDB 的 MVCC 实现机制，以及它如何解决不可重复读与幻读问题。 参考要点：每行记录隐藏字段 DB_TRX_ID、DB_ROLL_PTR、DB_ROW_ID，配合 undo log 形成版本链；ReadView 包含 m_ids、min_trx_id、max_trx_id、creator_trx...",
+    "score" : 0.374
+  }, {
+    "docName" : "java-backend/questions.json#java-002",
+    "snippet" : "题目：高并发秒杀场景下，如何防止商品超卖并保证 Redis 与 MySQL 的最终一致性？ 参考要点：Redis + Lua 脚本实现原子扣减库存，挡住绝大部分并发流量；异步消息队列削峰填谷，消费者幂等落库；数据库乐观锁（version 或 stock > 0 条件更新）兜底防超卖；延迟双删或基于 Binlog（Can...",
+    "score" : 0.37
+  }, {
+    "docName" : "java-backend/questions.json#java-005",
+    "snippet" : "题目：MySQL 的 InnoDB 为什么选择 B+ 树作为索引结构？谈谈聚簇索引、回表与最左前缀原则。 参考要点：B+ 树非叶子节点只存键值、不存数据，单页能容纳更多索引项，树高通常 3 层即可支撑千万级数据，磁盘 IO 次数少；叶子节点用双向链表串联，天然支持范围查询与排序，避免 B 树的中序遍历；聚簇索引叶子节点...",
+    "score" : 0.363
+  } ],
+  "role" : "java-backend",
+  "expectedPattern" : "Next-Key|间隙锁",
+  "query" : "InnoDB 范围更新怎么防止别人往区间插新行？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "java-backend/02-mysql-index-transaction.md",
+    "snippet" : "# Java 后端核心考点：MySQL 索引与事务 ## 1. 索引结构与选型 - **为什么是 B+ 树**：InnoDB 以 16KB 页为磁盘 IO 单位。B+ 树非叶子节点只存键值，单页可容纳上千个索引项，三百万级数据通常 3 层即可覆盖，一次查询最多 2~3 次磁盘 IO；B 树非叶子节点也存数据，扇出小、树...",
+    "score" : 0.391
+  }, {
+    "docName" : "java-backend/questions.json#java-014",
+    "snippet" : "题目：请描述一次你处理线上故障的经历：你是如何发现、止损、定位根因并做复盘的？ 参考要点：体现应急意识：先止损（回滚/降级/限流）再定位，避免故障面扩大；定位过程有方法：看监控告警、日志关键字、链路追踪、jstack/jmap/Arthas 逐步缩小范围；复盘要落到改进项：补充监控、增加熔断降级、完善发布流程与灰度策略...",
+    "score" : 0.364
+  }, {
+    "docName" : "java-backend/questions.json#java-002",
+    "snippet" : "题目：高并发秒杀场景下，如何防止商品超卖并保证 Redis 与 MySQL 的最终一致性？ 参考要点：Redis + Lua 脚本实现原子扣减库存，挡住绝大部分并发流量；异步消息队列削峰填谷，消费者幂等落库；数据库乐观锁（version 或 stock > 0 条件更新）兜底防超卖；延迟双删或基于 Binlog（Can...",
+    "score" : 0.361
+  } ],
+  "role" : "java-backend",
+  "expectedPattern" : "innodb status|死锁排查",
+  "query" : "MySQL 遇到死锁用什么命令看最近现场？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "java-backend/02-mysql-index-transaction.md",
+    "snippet" : "# Java 后端核心考点：MySQL 索引与事务 ## 1. 索引结构与选型 - **为什么是 B+ 树**：InnoDB 以 16KB 页为磁盘 IO 单位。B+ 树非叶子节点只存键值，单页可容纳上千个索引项，三百万级数据通常 3 层即可覆盖，一次查询最多 2~3 次磁盘 IO；B 树非叶子节点也存数据，扇出小、树...",
+    "score" : 0.409
+  }, {
+    "docName" : "java-backend/03-spring-jvm-core.md",
+    "snippet" : "# Java 后端核心考点：Spring 与 JVM ## 1. Spring IOC 容器 - **核心流程**：`refresh()` 中依次完成 `obtainFreshBeanFactory`、`invokeBeanFactoryPostProcessors`（解析配置类、注册 BeanDefinition）、...",
+    "score" : 0.4
+  }, {
+    "docName" : "java-backend/questions.json#java-007",
+    "snippet" : "题目：请讲讲 Spring IOC 与 AOP 的实现原理，以及 Bean 的完整生命周期和循环依赖的解决方式。 参考要点：IOC 容器通过 BeanDefinition 描述 Bean，refresh() 中完成解析、实例化、属性填充、初始化与注册；AOP 基于动态代理：有接口用 JDK Proxy，无接口用 CGL...",
+    "score" : 0.385
+  } ],
+  "role" : "java-backend",
+  "expectedPattern" : "自调用|不走代理|内部调用",
+  "query" : "Spring 中同一个类内直接调用事务方法为何失效？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "java-backend/questions.json#java-007",
+    "snippet" : "题目：请讲讲 Spring IOC 与 AOP 的实现原理，以及 Bean 的完整生命周期和循环依赖的解决方式。 参考要点：IOC 容器通过 BeanDefinition 描述 Bean，refresh() 中完成解析、实例化、属性填充、初始化与注册；AOP 基于动态代理：有接口用 JDK Proxy，无接口用 CGL...",
+    "score" : 0.494
+  }, {
+    "docName" : "java-backend/03-spring-jvm-core.md",
+    "snippet" : "# Java 后端核心考点：Spring 与 JVM ## 1. Spring IOC 容器 - **核心流程**：`refresh()` 中依次完成 `obtainFreshBeanFactory`、`invokeBeanFactoryPostProcessors`（解析配置类、注册 BeanDefinition）、...",
+    "score" : 0.484
+  }, {
+    "docName" : "java-backend/02-mysql-index-transaction.md",
+    "snippet" : "# Java 后端核心考点：MySQL 索引与事务 ## 1. 索引结构与选型 - **为什么是 B+ 树**：InnoDB 以 16KB 页为磁盘 IO 单位。B+ 树非叶子节点只存键值，单页可容纳上千个索引项，三百万级数据通常 3 层即可覆盖，一次查询最多 2~3 次磁盘 IO；B 树非叶子节点也存数据，扇出小、树...",
+    "score" : 0.357
+  } ],
+  "role" : "java-backend",
+  "expectedPattern" : "singletonFactories|对象工厂|工厂放入",
+  "query" : "Spring 处理循环依赖时三级缓存里放了什么？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "java-backend/03-spring-jvm-core.md",
+    "snippet" : "# Java 后端核心考点：Spring 与 JVM ## 1. Spring IOC 容器 - **核心流程**：`refresh()` 中依次完成 `obtainFreshBeanFactory`、`invokeBeanFactoryPostProcessors`（解析配置类、注册 BeanDefinition）、...",
+    "score" : 0.386
+  }, {
+    "docName" : "java-backend/questions.json#java-008",
+    "snippet" : "题目：线程池的核心参数有哪些？生产环境如何合理配置，并排查任务堆积问题？ 参考要点：七大参数：corePoolSize、maximumPoolSize、keepAliveTime、unit、workQueue、threadFactory、handler；执行顺序：核心线程 → 阻塞队列 → 非核心线程 → 拒绝策略（A...",
+    "score" : 0.379
+  }, {
+    "docName" : "java-backend/01-concurrency-core.md",
+    "snippet" : "# Java 后端核心考点：并发容器与锁优化 ## 1. ConcurrentHashMap (JDK 1.7 vs JDK 1.8) - **JDK 1.7**：采用 `Segment` 分段锁（继承 `ReentrantLock`），默认并发度为 16，锁粒度是整个 Segment 数组片段。 - **JDK 1....",
+    "score" : 0.374
+  } ],
+  "role" : "java-backend",
+  "expectedPattern" : "jmap|heap dump|MAT\\b",
+  "query" : "排查 Java 堆溢出时能用什么工具看内存快照？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "java-backend/questions.json#java-008",
+    "snippet" : "题目：线程池的核心参数有哪些？生产环境如何合理配置，并排查任务堆积问题？ 参考要点：七大参数：corePoolSize、maximumPoolSize、keepAliveTime、unit、workQueue、threadFactory、handler；执行顺序：核心线程 → 阻塞队列 → 非核心线程 → 拒绝策略（A...",
+    "score" : 0.493
+  }, {
+    "docName" : "java-backend/questions.json#java-012",
+    "snippet" : "题目：使用消息队列解耦时，如何保证消息不丢失、不重复消费？ 参考要点：生产端：本地消息表 + 定时补偿，或 RocketMQ 事务消息保证「业务落库」与「消息发送」的最终一致；Broker 端：同步刷盘 + 主从同步复制，避免单点宕机丢消息；消费端：手动 ACK，消费成功后再提交位点；失败重试并配置死信队列兜底；不重复...",
+    "score" : 0.379
+  }, {
+    "docName" : "java-backend/questions.json#java-004",
+    "snippet" : "题目：请说说 JVM 的运行时数据区划分，以及一次对象从创建到回收的完整生命周期。 参考要点：线程私有：程序计数器、虚拟机栈、本地方法栈；线程共享：堆、方法区（元空间）；对象优先在 Eden 区分配，经历 Minor GC 后存活对象进入 Survivor，达到年龄阈值（默认 15）晋升老年代；大对象直接进入老年代，动...",
+    "score" : 0.377
+  } ],
+  "role" : "java-backend",
+  "expectedPattern" : "拒绝策略|AbortPolicy",
+  "query" : "线程池的队列塞满之后，任务会怎么处理？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "java-backend/questions.json#java-009",
+    "snippet" : "题目：请说明 Redis 缓存穿透、击穿、雪崩的区别与应对方案，以及 RDB 与 AOF 的取舍。 参考要点：穿透：查询不存在的数据，用布隆过滤器或缓存空值（短过期）拦截；击穿：热点 key 过期瞬时高并发打到 DB，用互斥锁重建或逻辑过期 + 异步刷新；雪崩：大量 key 同时失效或 Redis 宕机，用过期时间加随...",
+    "score" : 0.49
+  }, {
+    "docName" : "java-backend/questions.json#java-002",
+    "snippet" : "题目：高并发秒杀场景下，如何防止商品超卖并保证 Redis 与 MySQL 的最终一致性？ 参考要点：Redis + Lua 脚本实现原子扣减库存，挡住绝大部分并发流量；异步消息队列削峰填谷，消费者幂等落库；数据库乐观锁（version 或 stock > 0 条件更新）兜底防超卖；延迟双删或基于 Binlog（Can...",
+    "score" : 0.45
+  }, {
+    "docName" : "java-backend/questions.json#java-013",
+    "snippet" : "题目：请挑一个你做过的核心接口，讲讲它的性能优化过程：瓶颈是怎么发现的，做了哪些改造，最终指标提升了多少？ 参考要点：先用数据说话：压测工具（JMeter/wrk）复现，结合链路追踪（SkyWalking/Arthas）定位耗时分布；常见手段：SQL 加索引与改写、批量查询替代 N+1、本地缓存/Redis 缓存、异步...",
+    "score" : 0.409
+  } ],
+  "role" : "java-backend",
+  "expectedPattern" : "互斥|逻辑过期|单飞",
+  "query" : "Redis 为何会有热点缓存击穿，怎么限制回源？"
+}, {
+  "rank" : 2,
+  "hits" : [ {
+    "docName" : "java-backend/questions.json#java-012",
+    "snippet" : "题目：使用消息队列解耦时，如何保证消息不丢失、不重复消费？ 参考要点：生产端：本地消息表 + 定时补偿，或 RocketMQ 事务消息保证「业务落库」与「消息发送」的最终一致；Broker 端：同步刷盘 + 主从同步复制，避免单点宕机丢消息；消费端：手动 ACK，消费成功后再提交位点；失败重试并配置死信队列兜底；不重复...",
+    "score" : 0.557
+  }, {
+    "docName" : "java-backend/questions.json#java-002",
+    "snippet" : "题目：高并发秒杀场景下，如何防止商品超卖并保证 Redis 与 MySQL 的最终一致性？ 参考要点：Redis + Lua 脚本实现原子扣减库存，挡住绝大部分并发流量；异步消息队列削峰填谷，消费者幂等落库；数据库乐观锁（version 或 stock > 0 条件更新）兜底防超卖；延迟双删或基于 Binlog（Can...",
+    "score" : 0.423
+  }, {
+    "docName" : "java-backend/questions.json#java-006",
+    "snippet" : "题目：请解释 InnoDB 的 MVCC 实现机制，以及它如何解决不可重复读与幻读问题。 参考要点：每行记录隐藏字段 DB_TRX_ID、DB_ROLL_PTR、DB_ROW_ID，配合 undo log 形成版本链；ReadView 包含 m_ids、min_trx_id、max_trx_id、creator_trx...",
+    "score" : 0.368
+  } ],
+  "role" : "java-backend",
+  "expectedPattern" : "幂等|去重",
+  "query" : "消息队列重复投递时，消费方怎么避免重复处理业务？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "web-frontend/questions.json#fe-001",
+    "snippet" : "题目：请解释浏览器的事件循环（Event Loop）机制，并说明宏任务与微任务的执行顺序。 参考要点：JS 单线程调用栈与任务队列模型；微任务（Promise.then、MutationObserver、queueMicrotask）在当前宏任务清空调用栈后立即全部执行；每轮微任务清空后浏览器可能触发 UI 渲染，再取...",
+    "score" : 0.428
+  }, {
+    "docName" : "web-frontend/questions.json#fe-005",
+    "snippet" : "题目：请说明浏览器的 HTTP 缓存机制，强缓存与协商缓存的区别是什么？ 参考要点：强缓存：Cache-Control（max-age、no-cache、no-store）与 Expires，命中时不发请求，直接读本地副本；协商缓存：Last-Modified/If-Modified-Since 与 ETag/If-N...",
+    "score" : 0.413
+  }, {
+    "docName" : "web-frontend/01-browser-event-loop.md",
+    "snippet" : "# Web 前端核心考点：浏览器事件循环与性能优化 ## 1. 浏览器事件循环（Event Loop） - 同步代码在主线程调用栈依次执行。 - 异步回调分为**微任务（Microtask）**与**宏任务（Macrotask）**。 - 每次宏任务执行完毕后，必须清空当前所有微任务队列（包括微任务中新产生的微任务），...",
+    "score" : 0.405
+  } ],
+  "role" : "web-frontend",
+  "expectedPattern" : "微任务|microtask",
+  "query" : "浏览器里 Promise 和定时器回调为什么有先后？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "web-frontend/questions.json#fe-002",
+    "snippet" : "题目：一个包含上万条数据的长列表页面打开卡顿且白屏时间长，你会如何系统性地排查和优化？ 参考要点：使用 Chrome DevTools Performance / Lighthouse 定位 LCP 与长任务瓶颈；列表渲染采用虚拟列表（Virtual Scrolling）只渲染可视区域 DOM；代码分割（Route L...",
+    "score" : 0.48
+  }, {
+    "docName" : "web-frontend/questions.json#fe-010",
+    "snippet" : "题目：线上首页首屏加载需要 5 秒，用户流失严重。你会如何定位瓶颈并制定优化方案？ 参考要点：先量化再优化：用 Lighthouse / WebPageTest 采集 FCP、LCP、CLS、TBT，明确是网络、主线程还是资源问题；网络层：CDN 加速、开启 gzip/brotli、HTTP/2、减小首屏 JS 体积、...",
+    "score" : 0.398
+  }, {
+    "docName" : "web-frontend/03-network-performance.md",
+    "snippet" : "# Web 前端核心考点：HTTP 缓存与首屏性能优化 ## 1. HTTP 缓存的两个层次 - **强缓存**：命中时不与服务器通信，直接使用本地副本。响应头 `Cache-Control: max-age=31536000` 指定新鲜期；`Expires` 是绝对时间，受本地时钟影响，已被前者取代。 - **协商缓...",
+    "score" : 0.364
+  } ],
+  "role" : "web-frontend",
+  "expectedPattern" : "虚拟列表|虚拟滚动",
+  "query" : "几万行表格滚动卡顿，怎样只渲染看得见的部分？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "web-frontend/questions.json#fe-003",
+    "snippet" : "题目：Vue 3 的响应式系统是如何实现的？相比 Vue 2 的 Object.defineProperty 有哪些本质改进？ 参考要点：Vue 3 使用 Proxy 拦截 get/set、has、deleteProperty 等操作，可以监听新增属性、数组索引与 length 变化；依赖收集：effect 执行时通过...",
+    "score" : 0.53
+  }, {
+    "docName" : "web-frontend/02-vue-react-reactivity.md",
+    "snippet" : "# Web 前端核心考点：Vue/React 响应式与虚拟 DOM ## 1. 响应式的本质 - 响应式 = **依赖收集 + 变更通知**：读取数据时记录「谁在用」，修改数据时通知「用它的地方重新执行」。 - 两种落地思路：**细粒度追踪**（Vue 的 track/trigger，精确到属性）与**粗粒度重渲染**...",
+    "score" : 0.495
+  }, {
+    "docName" : "web-frontend/questions.json#fe-014",
+    "snippet" : "题目：当你和后端对接口理解不一致，或者产品在开发中途频繁变更需求时，你通常怎么处理？ 参考要点：先对齐事实：用接口文档/契约（字段含义、空值、错误码）确认分歧点，避免口头约定；变更分类处理：影响范围小的直接吸收并同步进度，影响大或影响工期的及时提出并给出替代方案；沟通方式：拉齐相关方、用数据和成本说明影响，而不是单纯抱...",
+    "score" : 0.34
+  } ],
+  "role" : "web-frontend",
+  "expectedPattern" : "Proxy|拦截范围",
+  "query" : "Vue3 给响应式对象加新属性，底层怎么捕获变化？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "web-frontend/02-vue-react-reactivity.md",
+    "snippet" : "# Web 前端核心考点：Vue/React 响应式与虚拟 DOM ## 1. 响应式的本质 - 响应式 = **依赖收集 + 变更通知**：读取数据时记录「谁在用」，修改数据时通知「用它的地方重新执行」。 - 两种落地思路：**细粒度追踪**（Vue 的 track/trigger，精确到属性）与**粗粒度重渲染**...",
+    "score" : 0.484
+  }, {
+    "docName" : "web-frontend/questions.json#fe-003",
+    "snippet" : "题目：Vue 3 的响应式系统是如何实现的？相比 Vue 2 的 Object.defineProperty 有哪些本质改进？ 参考要点：Vue 3 使用 Proxy 拦截 get/set、has、deleteProperty 等操作，可以监听新增属性、数组索引与 length 变化；依赖收集：effect 执行时通过...",
+    "score" : 0.48
+  }, {
+    "docName" : "web-frontend/questions.json#fe-004",
+    "snippet" : "题目：虚拟 DOM 是什么？为什么需要它？请说明 diff 算法的同层比较与 key 的作用。 参考要点：虚拟 DOM 是用 JS 对象描述真实 DOM 的轻量结构，把多次 DOM 操作合并为一次 patch，并提供跨平台渲染能力；diff 采用同层比较，时间复杂度 O(n)，通过类型、key 判断节点能否复用，避免整...",
+    "score" : 0.38
+  } ],
+  "role" : "web-frontend",
+  "expectedPattern" : "WeakMap",
+  "query" : "Vue 用什么结构维护对象属性和依赖之间的关系？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "web-frontend/questions.json#fe-004",
+    "snippet" : "题目：虚拟 DOM 是什么？为什么需要它？请说明 diff 算法的同层比较与 key 的作用。 参考要点：虚拟 DOM 是用 JS 对象描述真实 DOM 的轻量结构，把多次 DOM 操作合并为一次 patch，并提供跨平台渲染能力；diff 采用同层比较，时间复杂度 O(n)，通过类型、key 判断节点能否复用，避免整...",
+    "score" : 0.582
+  }, {
+    "docName" : "web-frontend/02-vue-react-reactivity.md",
+    "snippet" : "# Web 前端核心考点：Vue/React 响应式与虚拟 DOM ## 1. 响应式的本质 - 响应式 = **依赖收集 + 变更通知**：读取数据时记录「谁在用」，修改数据时通知「用它的地方重新执行」。 - 两种落地思路：**细粒度追踪**（Vue 的 track/trigger，精确到属性）与**粗粒度重渲染**...",
+    "score" : 0.46
+  }, {
+    "docName" : "web-frontend/questions.json#fe-002",
+    "snippet" : "题目：一个包含上万条数据的长列表页面打开卡顿且白屏时间长，你会如何系统性地排查和优化？ 参考要点：使用 Chrome DevTools Performance / Lighthouse 定位 LCP 与长任务瓶颈；列表渲染采用虚拟列表（Virtual Scrolling）只渲染可视区域 DOM；代码分割（Route L...",
+    "score" : 0.375
+  } ],
+  "role" : "web-frontend",
+  "expectedPattern" : "key 的意义|节点身份|复用",
+  "query" : "虚拟 DOM 比较列表时，为什么需要稳定的 key？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "web-frontend/02-vue-react-reactivity.md",
+    "snippet" : "# Web 前端核心考点：Vue/React 响应式与虚拟 DOM ## 1. 响应式的本质 - 响应式 = **依赖收集 + 变更通知**：读取数据时记录「谁在用」，修改数据时通知「用它的地方重新执行」。 - 两种落地思路：**细粒度追踪**（Vue 的 track/trigger，精确到属性）与**粗粒度重渲染**...",
+    "score" : 0.532
+  }, {
+    "docName" : "web-frontend/questions.json#fe-003",
+    "snippet" : "题目：Vue 3 的响应式系统是如何实现的？相比 Vue 2 的 Object.defineProperty 有哪些本质改进？ 参考要点：Vue 3 使用 Proxy 拦截 get/set、has、deleteProperty 等操作，可以监听新增属性、数组索引与 length 变化；依赖收集：effect 执行时通过...",
+    "score" : 0.427
+  }, {
+    "docName" : "web-frontend/questions.json#fe-004",
+    "snippet" : "题目：虚拟 DOM 是什么？为什么需要它？请说明 diff 算法的同层比较与 key 的作用。 参考要点：虚拟 DOM 是用 JS 对象描述真实 DOM 的轻量结构，把多次 DOM 操作合并为一次 patch，并提供跨平台渲染能力；diff 采用同层比较，时间复杂度 O(n)，通过类型、key 判断节点能否复用，避免整...",
+    "score" : 0.376
+  } ],
+  "role" : "web-frontend",
+  "expectedPattern" : "更新粒度|细粒度|组件级",
+  "query" : "React 和 Vue 决定局部更新的方式有何不同？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "web-frontend/questions.json#fe-005",
+    "snippet" : "题目：请说明浏览器的 HTTP 缓存机制，强缓存与协商缓存的区别是什么？ 参考要点：强缓存：Cache-Control（max-age、no-cache、no-store）与 Expires，命中时不发请求，直接读本地副本；协商缓存：Last-Modified/If-Modified-Since 与 ETag/If-N...",
+    "score" : 0.545
+  }, {
+    "docName" : "web-frontend/03-network-performance.md",
+    "snippet" : "# Web 前端核心考点：HTTP 缓存与首屏性能优化 ## 1. HTTP 缓存的两个层次 - **强缓存**：命中时不与服务器通信，直接使用本地副本。响应头 `Cache-Control: max-age=31536000` 指定新鲜期；`Expires` 是绝对时间，受本地时钟影响，已被前者取代。 - **协商缓...",
+    "score" : 0.485
+  }, {
+    "docName" : "web-frontend/questions.json#fe-006",
+    "snippet" : "题目：从在地址栏输入 URL 到页面展示，中间发生了什么？请尽量完整地描述这个过程。 参考要点：URL 解析与缓存检查：DNS 查询（浏览器 → 系统 → 路由器 → 递归 DNS），检查强缓存是否可用；建立连接：TCP 三次握手，HTTPS 再走 TLS 握手协商密钥；发送请求与接收响应：服务端返回 HTML，浏览器...",
+    "score" : 0.424
+  } ],
+  "role" : "web-frontend",
+  "expectedPattern" : "ETag|If-None-Match",
+  "query" : "强缓存到期后，浏览器拿什么标签和服务端协商？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "web-frontend/questions.json#fe-005",
+    "snippet" : "题目：请说明浏览器的 HTTP 缓存机制，强缓存与协商缓存的区别是什么？ 参考要点：强缓存：Cache-Control（max-age、no-cache、no-store）与 Expires，命中时不发请求，直接读本地副本；协商缓存：Last-Modified/If-Modified-Since 与 ETag/If-N...",
+    "score" : 0.457
+  }, {
+    "docName" : "web-frontend/03-network-performance.md",
+    "snippet" : "# Web 前端核心考点：HTTP 缓存与首屏性能优化 ## 1. HTTP 缓存的两个层次 - **强缓存**：命中时不与服务器通信，直接使用本地副本。响应头 `Cache-Control: max-age=31536000` 指定新鲜期；`Expires` 是绝对时间，受本地时钟影响，已被前者取代。 - **协商缓...",
+    "score" : 0.417
+  }, {
+    "docName" : "web-frontend/02-vue-react-reactivity.md",
+    "snippet" : "# Web 前端核心考点：Vue/React 响应式与虚拟 DOM ## 1. 响应式的本质 - 响应式 = **依赖收集 + 变更通知**：读取数据时记录「谁在用」，修改数据时通知「用它的地方重新执行」。 - 两种落地思路：**细粒度追踪**（Vue 的 track/trigger，精确到属性）与**粗粒度重渲染**...",
+    "score" : 0.402
+  } ],
+  "role" : "web-frontend",
+  "expectedPattern" : "no-store|重新验证|强制协商",
+  "query" : "为什么 no-cache 并不意味着完全不存响应？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "web-frontend/03-network-performance.md",
+    "snippet" : "# Web 前端核心考点：HTTP 缓存与首屏性能优化 ## 1. HTTP 缓存的两个层次 - **强缓存**：命中时不与服务器通信，直接使用本地副本。响应头 `Cache-Control: max-age=31536000` 指定新鲜期；`Expires` 是绝对时间，受本地时钟影响，已被前者取代。 - **协商缓...",
+    "score" : 0.437
+  }, {
+    "docName" : "web-frontend/questions.json#fe-005",
+    "snippet" : "题目：请说明浏览器的 HTTP 缓存机制，强缓存与协商缓存的区别是什么？ 参考要点：强缓存：Cache-Control（max-age、no-cache、no-store）与 Expires，命中时不发请求，直接读本地副本；协商缓存：Last-Modified/If-Modified-Since 与 ETag/If-N...",
+    "score" : 0.411
+  }, {
+    "docName" : "web-frontend/questions.json#fe-011",
+    "snippet" : "题目：线上突然出现大面积白屏，用户反馈打不开页面。作为前端，你会按什么顺序排查和止损？ 参考要点：先止损：确认影响范围，必要时回滚上一个版本，优先恢复可用性；定位：查看监控平台 JS 错误堆栈与 sourcemap 还原、CDN 资源是否 404、接口是否异常；常见原因：静态资源 hash 与 HTML 不匹配、第三方...",
+    "score" : 0.392
+  } ],
+  "role" : "web-frontend",
+  "expectedPattern" : "内容 hash|文件名带|内容哈希|文件名.*哈希",
+  "query" : "前端静态资源想长期缓存，发版后怎样避免继续读旧文件？"
+}, {
+  "rank" : 2,
+  "hits" : [ {
+    "docName" : "web-frontend/03-network-performance.md",
+    "snippet" : "# Web 前端核心考点：HTTP 缓存与首屏性能优化 ## 1. HTTP 缓存的两个层次 - **强缓存**：命中时不与服务器通信，直接使用本地副本。响应头 `Cache-Control: max-age=31536000` 指定新鲜期；`Expires` 是绝对时间，受本地时钟影响，已被前者取代。 - **协商缓...",
+    "score" : 0.471
+  }, {
+    "docName" : "web-frontend/questions.json#fe-010",
+    "snippet" : "题目：线上首页首屏加载需要 5 秒，用户流失严重。你会如何定位瓶颈并制定优化方案？ 参考要点：先量化再优化：用 Lighthouse / WebPageTest 采集 FCP、LCP、CLS、TBT，明确是网络、主线程还是资源问题；网络层：CDN 加速、开启 gzip/brotli、HTTP/2、减小首屏 JS 体积、...",
+    "score" : 0.411
+  }, {
+    "docName" : "web-frontend/questions.json#fe-002",
+    "snippet" : "题目：一个包含上万条数据的长列表页面打开卡顿且白屏时间长，你会如何系统性地排查和优化？ 参考要点：使用 Chrome DevTools Performance / Lighthouse 定位 LCP 与长任务瓶颈；列表渲染采用虚拟列表（Virtual Scrolling）只渲染可视区域 DOM；代码分割（Route L...",
+    "score" : 0.397
+  } ],
+  "role" : "web-frontend",
+  "expectedPattern" : "LCP",
+  "query" : "测量网页首屏最大内容绘制时间的指标叫什么？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "web-frontend/questions.json#fe-002",
+    "snippet" : "题目：一个包含上万条数据的长列表页面打开卡顿且白屏时间长，你会如何系统性地排查和优化？ 参考要点：使用 Chrome DevTools Performance / Lighthouse 定位 LCP 与长任务瓶颈；列表渲染采用虚拟列表（Virtual Scrolling）只渲染可视区域 DOM；代码分割（Route L...",
+    "score" : 0.427
+  }, {
+    "docName" : "web-frontend/questions.json#fe-010",
+    "snippet" : "题目：线上首页首屏加载需要 5 秒，用户流失严重。你会如何定位瓶颈并制定优化方案？ 参考要点：先量化再优化：用 Lighthouse / WebPageTest 采集 FCP、LCP、CLS、TBT，明确是网络、主线程还是资源问题；网络层：CDN 加速、开启 gzip/brotli、HTTP/2、减小首屏 JS 体积、...",
+    "score" : 0.414
+  }, {
+    "docName" : "web-frontend/03-network-performance.md",
+    "snippet" : "# Web 前端核心考点：HTTP 缓存与首屏性能优化 ## 1. HTTP 缓存的两个层次 - **强缓存**：命中时不与服务器通信，直接使用本地副本。响应头 `Cache-Control: max-age=31536000` 指定新鲜期；`Expires` 是绝对时间，受本地时钟影响，已被前者取代。 - **协商缓...",
+    "score" : 0.399
+  } ],
+  "role" : "web-frontend",
+  "expectedPattern" : "Web Worker|Worker 线程",
+  "query" : "页面中有耗时计算堵塞主线程，可以把计算放到哪里？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "web-frontend/questions.json#fe-009",
+    "snippet" : "题目：什么是跨域？浏览器的同源策略限制了什么？请列举主流解决方案及其适用场景。 参考要点：同源指协议、域名、端口三者一致；限制的是读取响应内容，跨域请求本身通常仍会发出；CORS：服务端返回 Access-Control-Allow-Origin 等响应头，非简单请求会先发 OPTIONS 预检；开发环境用 devSe...",
+    "score" : 0.518
+  }, {
+    "docName" : "web-frontend/questions.json#fe-006",
+    "snippet" : "题目：从在地址栏输入 URL 到页面展示，中间发生了什么？请尽量完整地描述这个过程。 参考要点：URL 解析与缓存检查：DNS 查询（浏览器 → 系统 → 路由器 → 递归 DNS），检查强缓存是否可用；建立连接：TCP 三次握手，HTTPS 再走 TLS 握手协商密钥；发送请求与接收响应：服务端返回 HTML，浏览器...",
+    "score" : 0.425
+  }, {
+    "docName" : "web-frontend/03-network-performance.md",
+    "snippet" : "# Web 前端核心考点：HTTP 缓存与首屏性能优化 ## 1. HTTP 缓存的两个层次 - **强缓存**：命中时不与服务器通信，直接使用本地副本。响应头 `Cache-Control: max-age=31536000` 指定新鲜期；`Expires` 是绝对时间，受本地时钟影响，已被前者取代。 - **协商缓...",
+    "score" : 0.397
+  } ],
+  "role" : "web-frontend",
+  "expectedPattern" : "OPTIONS",
+  "query" : "跨域发送请求时，浏览器有时会先发什么方法做预检？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "python-algorithm/questions.json#algo-001",
+    "snippet" : "题目：请解释 Transformer 中的自注意力机制（Self-Attention）的计算过程，以及为什么要除以 sqrt(d_k)？ 参考要点：通过 Q、K、V 线性投影计算点积相似度，再经 Softmax 归一化加权求和；当维度 d_k 较大时，Q 与 K 的点积方差会线性增大，导致 Softmax 进入梯度极小...",
+    "score" : 0.525
+  }, {
+    "docName" : "python-algorithm/01-transformer-attention.md",
+    "snippet" : "# Python 算法核心考点：Transformer 与大模型基础 ## 1. Scaled Dot-Product Attention - 核心公式：`Attention(Q, K, V) = softmax(Q K^T / sqrt(d_k)) V`。 - **缩放因子 `1 / sqrt(d_k)` 的意义**...",
+    "score" : 0.442
+  }, {
+    "docName" : "python-algorithm/questions.json#algo-005",
+    "snippet" : "题目：给定一个无序数组，找出其中第 K 大的元素。请给出至少两种思路并分析时间和空间复杂度。 参考要点：思路一：快排分区（Quickselect），每次只递归目标一侧，平均时间复杂度 O(n)，最坏 O(n^2)，原地实现空间 O(1)；思路二：维护大小为 K 的小顶堆，遍历一次数组，时间复杂度 O(n log K)，...",
+    "score" : 0.344
+  } ],
+  "role" : "python-algorithm",
+  "expectedPattern" : "缩放|sqrt|梯度消失",
+  "query" : "注意力里为什么要用维度开平方去除点积？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "python-algorithm/questions.json#algo-002",
+    "snippet" : "题目：梯度下降与 Adam 优化器的区别是什么？Adam 中的一阶矩、二阶矩和偏差修正分别解决了什么问题？ 参考要点：SGD 用全批量或小批量梯度直接更新，学习率对每个参数相同；Adam 为每个参数自适应调整步长；一阶矩是一阶梯度的指数移动平均（动量），抑制震荡、加速沿一致方向的更新；二阶矩是梯度平方的指数移动平均，用...",
+    "score" : 0.532
+  }, {
+    "docName" : "python-algorithm/02-ml-dl-basics.md",
+    "snippet" : "# Python 算法核心考点：机器学习与深度学习基础 ## 1. 梯度下降与优化器 - **基本形式**：`θ ← θ - η · ∇L(θ)`。批量梯度下降每步用全量数据，方向准但慢；随机梯度下降单样本噪声大但快；小批量是二者的折中，也是最常用的做法。 - **动量**：累积历史梯度方向，`v_t = β·v_{t...",
+    "score" : 0.432
+  }, {
+    "docName" : "python-algorithm/questions.json#algo-009",
+    "snippet" : "题目：训练模型时 loss 长时间不下降甚至震荡，你会按什么顺序排查？请给出具体手段。 参考要点：先确认数据与标签：检查输入是否正常（NaN、全零、形状错位）、标签与输入是否对齐、是否存在类别极端不平衡；再查训练配置：学习率过大导致震荡、过小导致不下降；先跑一个极小数据集看能否过拟合（过拟合测试）；检查模型与损失：损失...",
+    "score" : 0.368
+  } ],
+  "role" : "python-algorithm",
+  "expectedPattern" : "一阶矩|二阶矩",
+  "query" : "优化器 Adam 如何利用之前的梯度信息？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "python-algorithm/questions.json#algo-003",
+    "snippet" : "题目：什么是过拟合？请说明 L1/L2 正则化、Dropout、早停的原理以及它们分别从哪个角度缓解过拟合。 参考要点：过拟合是训练误差低但泛化误差高，本质是模型容量相对数据过大、记住了噪声；L2 正则（权重衰减）抑制权重幅度，使模型更平滑；L1 产生稀疏解，起到特征选择作用；Dropout 训练时随机屏蔽神经元，等效...",
+    "score" : 0.482
+  }, {
+    "docName" : "python-algorithm/02-ml-dl-basics.md",
+    "snippet" : "# Python 算法核心考点：机器学习与深度学习基础 ## 1. 梯度下降与优化器 - **基本形式**：`θ ← θ - η · ∇L(θ)`。批量梯度下降每步用全量数据，方向准但慢；随机梯度下降单样本噪声大但快；小批量是二者的折中，也是最常用的做法。 - **动量**：累积历史梯度方向，`v_t = β·v_{t...",
+    "score" : 0.426
+  }, {
+    "docName" : "python-algorithm/questions.json#algo-009",
+    "snippet" : "题目：训练模型时 loss 长时间不下降甚至震荡，你会按什么顺序排查？请给出具体手段。 参考要点：先确认数据与标签：检查输入是否正常（NaN、全零、形状错位）、标签与输入是否对齐、是否存在类别极端不平衡；再查训练配置：学习率过大导致震荡、过小导致不下降；先跑一个极小数据集看能否过拟合（过拟合测试）；检查模型与损失：损失...",
+    "score" : 0.411
+  } ],
+  "role" : "python-algorithm",
+  "expectedPattern" : "Dropout",
+  "query" : "怎样在训练时随机丢掉一部分神经元防止过拟合？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "python-algorithm/questions.json#algo-006",
+    "snippet" : "题目：BatchNorm 和 LayerNorm 有什么区别？为什么 Transformer 普遍使用 LayerNorm 而不是 BatchNorm？ 参考要点：BatchNorm 在 batch 维度上对同一通道做归一化，统计量依赖当前 batch，训练与推理行为不一致（需滑动平均）；LayerNorm 在特征维度...",
+    "score" : 0.551
+  }, {
+    "docName" : "python-algorithm/02-ml-dl-basics.md",
+    "snippet" : "# Python 算法核心考点：机器学习与深度学习基础 ## 1. 梯度下降与优化器 - **基本形式**：`θ ← θ - η · ∇L(θ)`。批量梯度下降每步用全量数据，方向准但慢；随机梯度下降单样本噪声大但快；小批量是二者的折中，也是最常用的做法。 - **动量**：累积历史梯度方向，`v_t = β·v_{t...",
+    "score" : 0.338
+  }, {
+    "docName" : "python-algorithm/01-transformer-attention.md",
+    "snippet" : "# Python 算法核心考点：Transformer 与大模型基础 ## 1. Scaled Dot-Product Attention - 核心公式：`Attention(Q, K, V) = softmax(Q K^T / sqrt(d_k)) V`。 - **缩放因子 `1 / sqrt(d_k)` 的意义**...",
+    "score" : 0.317
+  } ],
+  "role" : "python-algorithm",
+  "expectedPattern" : "单个样本|样本内|batch 大小|batch size|批大小",
+  "query" : "为什么很小的 batch 下更适合使用 LayerNorm？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "python-algorithm/questions.json#algo-007",
+    "snippet" : "题目：分类任务中精确率、召回率、F1 和 AUC 的物理含义是什么？类别极不平衡时应该看哪个指标？ 参考要点：精确率 P = TP/(TP+FP) 关注「报出来的准不准」，召回率 R = TP/(TP+FN) 关注「该报的有没有漏」；F1 是 P 与 R 的调和平均，在两者之间权衡，适合正负样本都重要的场景；AUC 衡...",
+    "score" : 0.399
+  }, {
+    "docName" : "python-algorithm/02-ml-dl-basics.md",
+    "snippet" : "# Python 算法核心考点：机器学习与深度学习基础 ## 1. 梯度下降与优化器 - **基本形式**：`θ ← θ - η · ∇L(θ)`。批量梯度下降每步用全量数据，方向准但慢；随机梯度下降单样本噪声大但快；小批量是二者的折中，也是最常用的做法。 - **动量**：累积历史梯度方向，`v_t = β·v_{t...",
+    "score" : 0.388
+  }, {
+    "docName" : "python-algorithm/questions.json#algo-005",
+    "snippet" : "题目：给定一个无序数组，找出其中第 K 大的元素。请给出至少两种思路并分析时间和空间复杂度。 参考要点：思路一：快排分区（Quickselect），每次只递归目标一侧，平均时间复杂度 O(n)，最坏 O(n^2)，原地实现空间 O(1)；思路二：维护大小为 K 的小顶堆，遍历一次数组，时间复杂度 O(n log K)，...",
+    "score" : 0.365
+  } ],
+  "role" : "python-algorithm",
+  "expectedPattern" : "AUC",
+  "query" : "二分类模型的排序能力用什么不依赖固定阈值的指标衡量？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "python-algorithm/questions.json#algo-010",
+    "snippet" : "题目：模型离线评估指标很好，但上线后业务效果明显变差。你会如何定位和解决？ 参考要点：先对齐评估口径：离线指标与实际业务指标是否一致（如离线看 AUC，线上关心点击率/转化率）；排查数据分布：训练数据与线上数据是否存在 covariate shift、时间漂移，特征在线上是否与离线计算一致（特征穿越/口径不一致）；检查...",
+    "score" : 0.411
+  }, {
+    "docName" : "python-algorithm/02-ml-dl-basics.md",
+    "snippet" : "# Python 算法核心考点：机器学习与深度学习基础 ## 1. 梯度下降与优化器 - **基本形式**：`θ ← θ - η · ∇L(θ)`。批量梯度下降每步用全量数据，方向准但慢；随机梯度下降单样本噪声大但快；小批量是二者的折中，也是最常用的做法。 - **动量**：累积历史梯度方向，`v_t = β·v_{t...",
+    "score" : 0.388
+  }, {
+    "docName" : "python-algorithm/questions.json#algo-007",
+    "snippet" : "题目：分类任务中精确率、召回率、F1 和 AUC 的物理含义是什么？类别极不平衡时应该看哪个指标？ 参考要点：精确率 P = TP/(TP+FP) 关注「报出来的准不准」，召回率 R = TP/(TP+FN) 关注「该报的有没有漏」；F1 是 P 与 R 的调和平均，在两者之间权衡，适合正负样本都重要的场景；AUC 衡...",
+    "score" : 0.37
+  } ],
+  "role" : "python-algorithm",
+  "expectedPattern" : "泄漏|穿越",
+  "query" : "特征包含预测时刻之后的信息会造成什么评估问题？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "python-algorithm/03-algorithm-coding-patterns.md",
+    "snippet" : "# Python 算法核心考点：高频算法模板与复杂度分析 ## 1. 复杂度分析的直觉 - **时间复杂度**：关注随输入规模增长的主项，忽略常数与低阶项。`O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ)`。 - **空间复杂度**：除了显式创建的数组/字典，还要...",
+    "score" : 0.445
+  }, {
+    "docName" : "python-algorithm/questions.json#algo-005",
+    "snippet" : "题目：给定一个无序数组，找出其中第 K 大的元素。请给出至少两种思路并分析时间和空间复杂度。 参考要点：思路一：快排分区（Quickselect），每次只递归目标一侧，平均时间复杂度 O(n)，最坏 O(n^2)，原地实现空间 O(1)；思路二：维护大小为 K 的小顶堆，遍历一次数组，时间复杂度 O(n log K)，...",
+    "score" : 0.393
+  }, {
+    "docName" : "python-algorithm/01-transformer-attention.md",
+    "snippet" : "# Python 算法核心考点：Transformer 与大模型基础 ## 1. Scaled Dot-Product Attention - 核心公式：`Attention(Q, K, V) = softmax(Q K^T / sqrt(d_k)) V`。 - **缩放因子 `1 / sqrt(d_k)` 的意义**...",
+    "score" : 0.364
+  } ],
+  "role" : "python-algorithm",
+  "expectedPattern" : "均摊|扩容",
+  "query" : "动态数组每次尾部追加的均摊复杂度如何分析？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "python-algorithm/03-algorithm-coding-patterns.md",
+    "snippet" : "# Python 算法核心考点：高频算法模板与复杂度分析 ## 1. 复杂度分析的直觉 - **时间复杂度**：关注随输入规模增长的主项，忽略常数与低阶项。`O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ)`。 - **空间复杂度**：除了显式创建的数组/字典，还要...",
+    "score" : 0.359
+  }, {
+    "docName" : "python-algorithm/questions.json#algo-007",
+    "snippet" : "题目：分类任务中精确率、召回率、F1 和 AUC 的物理含义是什么？类别极不平衡时应该看哪个指标？ 参考要点：精确率 P = TP/(TP+FP) 关注「报出来的准不准」，召回率 R = TP/(TP+FN) 关注「该报的有没有漏」；F1 是 P 与 R 的调和平均，在两者之间权衡，适合正负样本都重要的场景；AUC 衡...",
+    "score" : 0.338
+  }, {
+    "docName" : "python-algorithm/questions.json#algo-005",
+    "snippet" : "题目：给定一个无序数组，找出其中第 K 大的元素。请给出至少两种思路并分析时间和空间复杂度。 参考要点：思路一：快排分区（Quickselect），每次只递归目标一侧，平均时间复杂度 O(n)，最坏 O(n^2)，原地实现空间 O(1)；思路二：维护大小为 K 的小顶堆，遍历一次数组，时间复杂度 O(n log K)，...",
+    "score" : 0.333
+  } ],
+  "role" : "python-algorithm",
+  "expectedPattern" : "快慢指针|Floyd",
+  "query" : "链表有没有环，如何用两个不同速度的指针判断？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "python-algorithm/questions.json#algo-005",
+    "snippet" : "题目：给定一个无序数组，找出其中第 K 大的元素。请给出至少两种思路并分析时间和空间复杂度。 参考要点：思路一：快排分区（Quickselect），每次只递归目标一侧，平均时间复杂度 O(n)，最坏 O(n^2)，原地实现空间 O(1)；思路二：维护大小为 K 的小顶堆，遍历一次数组，时间复杂度 O(n log K)，...",
+    "score" : 0.47
+  }, {
+    "docName" : "python-algorithm/03-algorithm-coding-patterns.md",
+    "snippet" : "# Python 算法核心考点：高频算法模板与复杂度分析 ## 1. 复杂度分析的直觉 - **时间复杂度**：关注随输入规模增长的主项，忽略常数与低阶项。`O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ)`。 - **空间复杂度**：除了显式创建的数组/字典，还要...",
+    "score" : 0.381
+  }, {
+    "docName" : "python-algorithm/questions.json#algo-009",
+    "snippet" : "题目：训练模型时 loss 长时间不下降甚至震荡，你会按什么顺序排查？请给出具体手段。 参考要点：先确认数据与标签：检查输入是否正常（NaN、全零、形状错位）、标签与输入是否对齐、是否存在类别极端不平衡；再查训练配置：学习率过大导致震荡、过小导致不下降；先跑一个极小数据集看能否过拟合（过拟合测试）；检查模型与损失：损失...",
+    "score" : 0.307
+  } ],
+  "role" : "python-algorithm",
+  "expectedPattern" : "左边界|lower_bound|左闭右开",
+  "query" : "如何用二分法找有序数组中第一个满足条件的元素？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "python-algorithm/03-algorithm-coding-patterns.md",
+    "snippet" : "# Python 算法核心考点：高频算法模板与复杂度分析 ## 1. 复杂度分析的直觉 - **时间复杂度**：关注随输入规模增长的主项，忽略常数与低阶项。`O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ)`。 - **空间复杂度**：除了显式创建的数组/字典，还要...",
+    "score" : 0.381
+  }, {
+    "docName" : "python-algorithm/questions.json#algo-014",
+    "snippet" : "题目：当业务方对模型效果不满意，但你认为已经达到当前数据条件下的上限时，你会如何沟通与推进？ 参考要点：先用数据说话：把当前指标、瓶颈归因（数据量/标注质量/任务本身的上限）讲清楚，而不是情绪化反驳；给出可比参照：baseline、同类任务的公开水平、以及继续提升所需的成本（标注量、算力、时间）；提出可选方案与优先级：...",
+    "score" : 0.364
+  }, {
+    "docName" : "python-algorithm/questions.json#algo-015",
+    "snippet" : "题目：算法领域论文和框架更新很快，你平时如何跟进与学习？请举一个最近复现或落地应用的例子。 参考要点：信息源：顶会论文与开源实现优先，配合官方文档与复现仓库，注意甄别博客中的过时结论；学习方式：先读摘要与实验结论判断是否值得读，再精读方法与消融实验，最后动手复现关键模块；落地验证：在真实数据或公开数据集上跑通，对比 b...",
+    "score" : 0.356
+  } ],
+  "role" : "python-algorithm",
+  "expectedPattern" : "大顶堆|小顶堆|双堆",
+  "query" : "数据流的中位数如何动态维护？"
+}, {
+  "rank" : 0,
+  "hits" : [ {
+    "docName" : "python-algorithm/questions.json#algo-011",
+    "snippet" : "题目：线上模型推理延迟达到 500ms，接口要求 100ms 以内。你会从哪些层面做优化？ 参考要点：先定位：拆分耗时在预处理、前向计算还是后处理，用 profiling 明确瓶颈而不是盲目优化；模型侧：量化（INT8/FP16）、知识蒸馏、剪枝、算子融合、改用更小的 backbone；推理侧：batch 合并、KV ...",
+    "score" : 0.375
+  }, {
+    "docName" : "python-algorithm/questions.json#algo-005",
+    "snippet" : "题目：给定一个无序数组，找出其中第 K 大的元素。请给出至少两种思路并分析时间和空间复杂度。 参考要点：思路一：快排分区（Quickselect），每次只递归目标一侧，平均时间复杂度 O(n)，最坏 O(n^2)，原地实现空间 O(1)；思路二：维护大小为 K 的小顶堆，遍历一次数组，时间复杂度 O(n log K)，...",
+    "score" : 0.368
+  }, {
+    "docName" : "python-algorithm/03-algorithm-coding-patterns.md",
+    "snippet" : "# Python 算法核心考点：高频算法模板与复杂度分析 ## 1. 复杂度分析的直觉 - **时间复杂度**：关注随输入规模增长的主项，忽略常数与低阶项。`O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ)`。 - **空间复杂度**：除了显式创建的数组/字典，还要...",
+    "score" : 0.365
+  } ],
+  "role" : "python-algorithm",
+  "expectedPattern" : "滚动数组|空间优化",
+  "query" : "动态规划只依赖上一行时如何减少内存？"
+}, {
+  "rank" : 1,
+  "hits" : [ {
+    "docName" : "python-algorithm/questions.json#algo-004",
+    "snippet" : "题目：Python 的 GIL 是什么？在 CPU 密集和 IO 密集场景下，多线程、多进程、协程分别该怎么选？ 参考要点：GIL 是 CPython 解释器的全局锁，同一时刻只允许一个线程执行字节码，因此多线程无法利用多核做并行计算；CPU 密集用多进程（multiprocessing）绕过 GIL，实现真正的并行，...",
+    "score" : 0.495
+  }, {
+    "docName" : "python-algorithm/questions.json#algo-011",
+    "snippet" : "题目：线上模型推理延迟达到 500ms，接口要求 100ms 以内。你会从哪些层面做优化？ 参考要点：先定位：拆分耗时在预处理、前向计算还是后处理，用 profiling 明确瓶颈而不是盲目优化；模型侧：量化（INT8/FP16）、知识蒸馏、剪枝、算子融合、改用更小的 backbone；推理侧：batch 合并、KV ...",
+    "score" : 0.398
+  }, {
+    "docName" : "python-algorithm/03-algorithm-coding-patterns.md",
+    "snippet" : "# Python 算法核心考点：高频算法模板与复杂度分析 ## 1. 复杂度分析的直觉 - **时间复杂度**：关注随输入规模增长的主项，忽略常数与低阶项。`O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ)`。 - **空间复杂度**：除了显式创建的数组/字典，还要...",
+    "score" : 0.386
+  } ],
+  "role" : "python-algorithm",
+  "expectedPattern" : "GIL|全局解释器锁",
+  "query" : "Python 多线程对纯计算任务的加速为什么不理想？"
+} ]

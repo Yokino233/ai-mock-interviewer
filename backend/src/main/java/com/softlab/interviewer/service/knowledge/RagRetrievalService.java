@@ -12,6 +12,12 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -26,9 +32,9 @@ import java.util.regex.Pattern;
 
 /**
  * 本地 RAG 混合检索引擎：
- * 1. 关键词 + 中文二元词组（Bigram）词法检索（零延迟、离线可用）；
+ * 1. 关键词 + 中文二元词组（Bigram）词法检索（离线可用）；
  * 2. 配置 DASHSCOPE_API_KEY 时叠加 text-embedding-v3 余弦相似度检索，并将向量持久化缓存至
- *    knowledge-base/vector-index/embeddings-cache.json 避免重复计算。
+ *    knowledge-base/vector-index/embeddings-cache-v2.json 避免重复计算。
  */
 @Service
 public class RagRetrievalService {
@@ -71,12 +77,14 @@ public class RagRetrievalService {
             double finalScore = lexicalScore;
 
             if (queryVecOpt.isPresent()) {
-                List<Double> chunkVec = embeddingCache.get(chunk.id());
+                String key = cacheKey(llmService.embeddingModelName(), chunk.content());
+                List<Double> chunkVec = embeddingCache.get(key);
+                if (chunkVec != null && chunkVec.size() != queryVecOpt.get().size()) chunkVec = null;
                 if (chunkVec == null) {
                     Optional<List<Double>> computed = llmService.embed(chunk.content());
-                    if (computed.isPresent()) {
+                    if (computed.isPresent() && computed.get().size() == queryVecOpt.get().size()) {
                         chunkVec = computed.get();
-                        embeddingCache.put(chunk.id(), chunkVec);
+                        embeddingCache.put(key, chunkVec);
                         cacheUpdated = true;
                     }
                 }
@@ -97,7 +105,7 @@ public class RagRetrievalService {
                 .limit(Math.max(1, topK))
                 .map(sc -> new RagSourceDto(
                         sc.chunk().docName(),
-                        buildSnippet(sc.chunk().content()),
+                        buildSnippet(sc.chunk().content(), queryTokens),
                         Math.round(sc.score() * 1000.0) / 1000.0
                 ))
                 .toList();
@@ -176,16 +184,58 @@ public class RagRetrievalService {
         return dot / (Math.sqrt(normA) * Math.sqrt(normB));
     }
 
-    private String buildSnippet(String content) {
-        String compact = content.replaceAll("\\s+", " ").trim();
-        return compact.length() > 160 ? compact.substring(0, 160) + "..." : compact;
+    // Keep the existing 160-character context budget. Prefer complete lines containing
+    // query terms instead of always sending the first paragraph to the interviewer.
+    private static final int SNIPPET_SIZE = 160;
+
+    String buildSnippet(String content, Set<String> queryTokens) {
+        String text = content.replaceAll("\\s+", " ").strip();
+        if (text.length() <= SNIPPET_SIZE) return text;
+        int bestStart = 0;
+        double best = 0;
+        int cursor = 0;
+        for (String line : content.split("\\R")) {
+            String part = line.replaceAll("\\s+", " ").strip();
+            if (part.isEmpty()) continue;
+            int start = text.indexOf(part, cursor);
+            if (start < 0) continue;
+            cursor = start + part.length();
+            if (part.startsWith("## ")) continue;
+            for (int offset = 0; ; offset += SNIPPET_SIZE / 2) {
+                int end = Math.min(part.length(), offset + SNIPPET_SIZE);
+                Set<String> overlap = tokenize(part.substring(offset, end));
+                overlap.retainAll(queryTokens);
+                double score = overlap.stream().mapToDouble(t -> Math.min(6, t.length())).sum();
+                if (score > best) {
+                    best = score;
+                    bestStart = start + offset;
+                }
+                if (end == part.length()) break;
+            }
+        }
+        int start = Math.min(bestStart, text.length() - SNIPPET_SIZE);
+        if (start > 0 && Character.isLowSurrogate(text.charAt(start))) start--;
+        int end = start + SNIPPET_SIZE;
+        if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1))) end--;
+        return (start == 0 ? "" : "…") + text.substring(start, end) + (end == text.length() ? "" : "…");
+    }
+
+    // A section number is not a content identity: edits, reordering and model changes
+    // must not reuse the previous vector. Identical inputs can share an embedding.
+    static String cacheKey(String model, String content) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(content.getBytes(StandardCharsets.UTF_8));
+            return model + ":" + HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
     }
 
     private synchronized void ensureCacheLoaded() {
         if (cacheLoaded) {
             return;
         }
-        cacheLoaded = true;
         Path cacheFile = getCacheFile();
         if (Files.exists(cacheFile)) {
             try {
@@ -196,13 +246,25 @@ public class RagRetrievalService {
                 log.warn("Failed to read embedding cache: {}", e.getMessage());
             }
         }
+        cacheLoaded = true;
     }
 
     private synchronized void persistCacheQuietly() {
         try {
             Path cacheFile = getCacheFile();
             Files.createDirectories(cacheFile.getParent());
-            objectMapper.writeValue(cacheFile.toFile(), embeddingCache);
+            Path pending = Files.createTempFile(cacheFile.getParent(), "embeddings-v2-", ".tmp");
+            try {
+                objectMapper.writeValue(pending.toFile(), embeddingCache);
+                try {
+                    Files.move(pending, cacheFile, StandardCopyOption.ATOMIC_MOVE,
+                            StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException ex) {
+                    Files.move(pending, cacheFile, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(pending);
+            }
         } catch (IOException e) {
             log.warn("Failed to persist embedding cache: {}", e.getMessage());
         }
@@ -211,7 +273,7 @@ public class RagRetrievalService {
     private Path getCacheFile() {
         return knowledgeBaseService.resolveBaseDir()
                 .resolve("vector-index")
-                .resolve("embeddings-cache.json");
+                .resolve("embeddings-cache-v2.json");
     }
 
     private record ScoredChunk(RagChunk chunk, double score) {

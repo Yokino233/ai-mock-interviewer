@@ -1,0 +1,36 @@
+java-backend	并发哈希表从 JDK 7 到 8 后，锁的粒度怎么变了？	Segment|分段锁
+java-backend	为什么数据库范围查询喜欢用 B+ 树，叶子之间怎么连接？	双向链表|叶子链表
+java-backend	联合索引怎样让查询不用回表？	覆盖索引|Using index
+java-backend	为什么同一事务中 RC 与 RR 两次快照读的结果可能不一样？	ReadView|Read View
+java-backend	InnoDB 范围更新怎么防止别人往区间插新行？	Next-Key|间隙锁
+java-backend	MySQL 遇到死锁用什么命令看最近现场？	innodb status|死锁排查
+java-backend	Spring 中同一个类内直接调用事务方法为何失效？	自调用|不走代理|内部调用
+java-backend	Spring 处理循环依赖时三级缓存里放了什么？	singletonFactories|对象工厂|工厂放入
+java-backend	排查 Java 堆溢出时能用什么工具看内存快照？	jmap|heap dump|MAT\b
+java-backend	线程池的队列塞满之后，任务会怎么处理？	拒绝策略|AbortPolicy
+java-backend	Redis 为何会有热点缓存击穿，怎么限制回源？	互斥|逻辑过期|单飞
+java-backend	消息队列重复投递时，消费方怎么避免重复处理业务？	幂等|去重
+web-frontend	浏览器里 Promise 和定时器回调为什么有先后？	微任务|microtask
+web-frontend	几万行表格滚动卡顿，怎样只渲染看得见的部分？	虚拟列表|虚拟滚动
+web-frontend	Vue3 给响应式对象加新属性，底层怎么捕获变化？	Proxy|拦截范围
+web-frontend	Vue 用什么结构维护对象属性和依赖之间的关系？	WeakMap
+web-frontend	虚拟 DOM 比较列表时，为什么需要稳定的 key？	key 的意义|节点身份|复用
+web-frontend	React 和 Vue 决定局部更新的方式有何不同？	更新粒度|细粒度|组件级
+web-frontend	强缓存到期后，浏览器拿什么标签和服务端协商？	ETag|If-None-Match
+web-frontend	为什么 no-cache 并不意味着完全不存响应？	no-store|重新验证|强制协商
+web-frontend	前端静态资源想长期缓存，发版后怎样避免继续读旧文件？	内容 hash|文件名带|内容哈希|文件名.*哈希
+web-frontend	测量网页首屏最大内容绘制时间的指标叫什么？	LCP
+web-frontend	页面中有耗时计算堵塞主线程，可以把计算放到哪里？	Web Worker|Worker 线程
+web-frontend	跨域发送请求时，浏览器有时会先发什么方法做预检？	OPTIONS
+python-algorithm	注意力里为什么要用维度开平方去除点积？	缩放|sqrt|梯度消失
+python-algorithm	优化器 Adam 如何利用之前的梯度信息？	一阶矩|二阶矩
+python-algorithm	怎样在训练时随机丢掉一部分神经元防止过拟合？	Dropout
+python-algorithm	为什么很小的 batch 下更适合使用 LayerNorm？	单个样本|样本内|batch 大小|batch size|批大小
+python-algorithm	二分类模型的排序能力用什么不依赖固定阈值的指标衡量？	AUC
+python-algorithm	特征包含预测时刻之后的信息会造成什么评估问题？	泄漏|穿越
+python-algorithm	动态数组每次尾部追加的均摊复杂度如何分析？	均摊|扩容
+python-algorithm	链表有没有环，如何用两个不同速度的指针判断？	快慢指针|Floyd
+python-algorithm	如何用二分法找有序数组中第一个满足条件的元素？	左边界|lower_bound|左闭右开
+python-algorithm	数据流的中位数如何动态维护？	大顶堆|小顶堆|双堆
+python-algorithm	动态规划只依赖上一行时如何减少内存？	滚动数组|空间优化
+python-algorithm	Python 多线程对纯计算任务的加速为什么不理想？	GIL|全局解释器锁

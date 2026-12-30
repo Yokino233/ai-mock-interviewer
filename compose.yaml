@@ -1,0 +1,60 @@
+name: zhimian-local
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ai_mock_interviewer
+      MYSQL_USER: zhimian
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Run deploy/start.ps1 first}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run deploy/start.ps1 first}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u zhimian -D ai_mock_interviewer -e 'SELECT 1'"]
+      interval: 4s
+      timeout: 4s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/backend.Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ai_mock_interviewer
+      DB_USER: zhimian
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Run deploy/start.ps1 first}
+      REDIS_URI: redis://redis:6379/0
+      AI_WORK_LIMIT: ${AI_WORK_LIMIT:-30}
+      REPORT_CACHE: ${REPORT_CACHE:-false}
+      DASHSCOPE_API_KEY: ${ZHIMIAN_DEMO_KEY:-}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/reports/demo"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8180}:80"
+volumes:
+  mysql-data: {}

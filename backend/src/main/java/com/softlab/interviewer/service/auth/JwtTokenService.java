@@ -30,14 +30,20 @@ public class JwtTokenService {
     private final ObjectMapper objectMapper;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    @Value("${app.auth.jwt-secret}")
-    private String jwtSecret;
+    private final byte[] signingKey;
 
     public record AuthPrincipal(String userId, String username, String nickname) {
     }
 
-    public JwtTokenService(ObjectMapper objectMapper) {
+    public JwtTokenService(ObjectMapper objectMapper, @Value("${app.auth.jwt-secret:}") String secret) {
         this.objectMapper = objectMapper;
+        if (secret.isBlank()) {
+            // One process-local key for unconfigured single-instance demos.
+            this.signingKey = new byte[32];
+            secureRandom.nextBytes(this.signingKey);
+        } else {
+            this.signingKey = secret.getBytes(StandardCharsets.UTF_8);
+        }
     }
 
     public String hashPassword(String rawPassword) {
@@ -124,7 +130,7 @@ public class JwtTokenService {
 
     private byte[] hmacSha256(String data) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        mac.init(new SecretKeySpec(signingKey, "HmacSHA256"));
         return mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
     }
 

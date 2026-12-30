@@ -21,13 +21,13 @@
           <el-option label="女声 · 龙婉" value="longwan" />
         </el-select>
         <el-switch v-model="ttsEnabled" active-text="真人播报" inline-prompt />
-        <el-button v-if="sessionId && !completed" type="danger" plain size="small" :loading="finishing" @click="finishInterview">
+        <el-button v-if="sessionId && !completed" type="danger" plain size="small" :loading="finishing" :disabled="submitting || fillingDemo" @click="finishInterview">
           结束并生成报告
         </el-button>
         <el-button v-if="completed && sessionId" type="primary" size="small" @click="goToReport">
           查看评估报告
         </el-button>
-        <el-button size="small" @click="restartSession">重开一场</el-button>
+        <el-button size="small" :disabled="starting || submitting || finishing || fillingDemo" @click="restartSession">重开一场</el-button>
       </div>
     </div>
 
@@ -120,7 +120,7 @@
               type="button"
               class="mic-hero-btn"
               :class="{ recording: isRecording }"
-              :disabled="completed || submitting || starting"
+              :disabled="completed || submitting || starting || finishing || fillingDemo"
               @click="toggleRecording"
             >
               <span class="mic-text">
@@ -171,20 +171,20 @@
                   type="primary"
                   size="small"
                   :loading="fillingDemo"
-                  :disabled="completed || isRecording || submitting || !sessionId"
+                  :disabled="completed || isRecording || submitting || finishing || !sessionId"
                   @click="fillDemoAnswer"
                   title="演示辅助：自动填入本题高分参考回答"
                 >
                   填入参考答
                 </el-button>
-                <el-button link type="info" size="small" @click="clearAnswer" :disabled="isRecording">清空</el-button>
+                <el-button link type="info" size="small" @click="clearAnswer" :disabled="isRecording || submitting || fillingDemo || finishing">清空</el-button>
               </div>
             </div>
             <el-input
               v-model="answerText"
               type="textarea"
               :rows="7"
-              :disabled="completed"
+              :disabled="completed || submitting || finishing || fillingDemo"
               placeholder="点击上方按钮开口作答，或在此输入回答内容（支持 Ctrl + Enter 快捷提交）..."
               @keydown.ctrl.enter.prevent="submitAnswer"
             />
@@ -200,7 +200,7 @@
             <button
               type="button"
               class="submit-btn"
-              :disabled="completed || submitting || (!answerText.trim() && !partialText.trim())"
+              :disabled="completed || submitting || finishing || fillingDemo || (!answerText.trim() && !partialText.trim())"
               @click="submitAnswer"
             >
               {{ submitting ? '面试官思考中...' : isRecording ? '停止并提交回答 →' : '提交本轮回答 →' }}
@@ -241,6 +241,8 @@ const router = useRouter()
 const sessionId = ref('')
 const roleCode = ref(String(route.query.role || 'java-backend'))
 const roleName = ref('AI 模拟面试')
+// A follow-up advances turnIndex while the displayed question number stays the same.
+const turnIndex = ref(1)
 const currentQuestionIndex = ref(1)
 const maxQuestions = ref(3)
 const currentQuestionType = ref('MAIN')
@@ -317,7 +319,9 @@ onBeforeUnmount(() => {
 })
 
 async function startSession() {
+  if (starting.value || submitting.value || finishing.value || fillingDemo.value) return
   starting.value = true
+  sessionId.value = ''
   messages.value = []
   completed.value = false
   clearAnswer()
@@ -346,10 +350,14 @@ async function startSession() {
   }
 
   try {
-    const { data } = await axios.post('/api/interviews/start', payload)
+    const startKey = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
+    const { data } = await axios.post('/api/interviews/start', payload, {
+      headers: { 'Idempotency-Key': startKey }
+    })
     sessionId.value = data.sessionId
     roleCode.value = data.roleCode
     roleName.value = data.roleName
+    turnIndex.value = data.turnIndex
     currentQuestionIndex.value = data.currentQuestionIndex
     maxQuestions.value = data.maxQuestions
     currentQuestionType.value = data.questionType
@@ -420,7 +428,7 @@ function stopRecording() {
 }
 
 async function submitAnswer() {
-  if (!sessionId.value || submitting.value) return
+  if (!sessionId.value || submitting.value || completed.value || starting.value || finishing.value || fillingDemo.value) return
   if (isRecording.value) {
     stopRecording()
   }
@@ -440,6 +448,7 @@ async function submitAnswer() {
 
   try {
     const { data } = await axios.post(`/api/interviews/${sessionId.value}/answer`, {
+      turnIndex: turnIndex.value,
       answerText: text,
       answerMode: mode,
       audioDurationMs: audioDurationMs.value,
@@ -447,6 +456,7 @@ async function submitAnswer() {
     }, { timeout: 45000 })
 
     clearAnswer()
+    turnIndex.value = data.turnIndex
     currentQuestionIndex.value = data.currentQuestionIndex
     maxQuestions.value = data.maxQuestions
     currentQuestionType.value = data.questionType
@@ -492,7 +502,7 @@ async function submitAnswer() {
 }
 
 async function finishInterview() {
-  if (!sessionId.value) return
+  if (!sessionId.value || finishing.value || (submitting.value && !completed.value) || fillingDemo.value) return
   if (isRecording.value) {
     stopRecording()
   }
@@ -544,10 +554,12 @@ function clearAnswer() {
 }
 
 async function fillDemoAnswer() {
-  if (!sessionId.value || completed.value || fillingDemo.value) return
+  if (!sessionId.value || completed.value || fillingDemo.value || submitting.value || finishing.value) return
   fillingDemo.value = true
   try {
-    const { data } = await axios.get<{ answer?: string }>(`/api/interviews/${sessionId.value}/demo-answer`, { timeout: 15000 })
+    const { data } = await axios.get<{ answer?: string }>(`/api/interviews/${sessionId.value}/demo-answer`, {
+      params: { turnIndex: turnIndex.value }, timeout: 15000
+    })
     if (data?.answer) {
       answerText.value = data.answer
     }

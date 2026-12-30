@@ -13,8 +13,8 @@ export function normalizeServerUrl(url: string): string {
   return `http://${trimmed}`
 }
 
-/** 默认公网服务器（阿里云 ECS，经 Nginx 80 端口反向代理）。可在顶栏「服务器」里改成 http://localhost:8080 本机调试 */
-export const DEFAULT_DESKTOP_SERVER = 'http://localhost:8080'
+// A build can supply a trusted server. Otherwise the desktop app stays on this computer.
+export const DEFAULT_DESKTOP_SERVER = (import.meta.env.VITE_DESKTOP_SERVER || 'http://localhost:8080').trim()
 
 export function getSavedServerUrl(): string {
   const saved = normalizeServerUrl(localStorage.getItem(SERVER_URL_KEY) || '')

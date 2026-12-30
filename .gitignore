@@ -22,3 +22,23 @@ backend/data/
 .env.local
 application-local.yml
 *.local.md
+
+# Local RAG embeddings generated from the current corpus
+/knowledge-base/vector-index/embeddings-cache-v2.json
+/knowledge-base/vector-index/embeddings-v2-*.tmp
+/deploy/.env
+
+# Private settings, signing material and generated artifacts
+.env.*
+!.env.example
+application-local.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.log.*
+*.sql.gz
+/knowledge-base/vector-index/
+/docs/presentation/

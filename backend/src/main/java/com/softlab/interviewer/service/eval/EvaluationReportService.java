@@ -1,6 +1,10 @@
 package com.softlab.interviewer.service.eval;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.softlab.interviewer.service.traffic.TrafficPolicy;
+import com.softlab.interviewer.service.idempotency.InterviewOperations;
+import com.softlab.interviewer.service.idempotency.InterviewOperations.Prepared;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.softlab.interviewer.entity.InterviewReportEntity;
@@ -30,7 +34,7 @@ import java.util.Optional;
 /**
  * 多维度面试评估报告服务：
  * 1. 聚合本场所有轮次的对话与 RAG 命中考点；
- * 2. 调用语音与测试 的 VoiceFeatureAnalyzer 计算语速、长停顿与口头禅指标；
+ * 2. 调用 VoiceFeatureAnalyzer 计算语速、长停顿与口头禅指标；
  * 3. 调用 DashScope (qwen-max) 生成五维评分与逐题复盘，并按 rubrics.json 岗位差异化权重计算总分；
  * 4. 未配置 Key 或网络异常时自动启用本地差异化启发式评估引擎兜底。
  */
@@ -47,6 +51,8 @@ public class EvaluationReportService {
     private final VoiceFeatureAnalyzer voiceFeatureAnalyzer;
     private final DashScopeLlmService llmService;
     private final ObjectMapper objectMapper;
+    private final InterviewOperations operations;
+    private final TrafficPolicy policy;
 
     public EvaluationReportService(InterviewSessionRepository sessionRepository,
                                    InterviewTurnRepository turnRepository,
@@ -54,7 +60,10 @@ public class EvaluationReportService {
                                    KnowledgeBaseService knowledgeBaseService,
                                    VoiceFeatureAnalyzer voiceFeatureAnalyzer,
                                    DashScopeLlmService llmService,
-                                   ObjectMapper objectMapper) {
+                                   ObjectMapper objectMapper,
+                                   InterviewOperations operations, TrafficPolicy policy) {
+        this.policy = policy;
+        this.operations = operations;
         this.sessionRepository = sessionRepository;
         this.turnRepository = turnRepository;
         this.reportRepository = reportRepository;
@@ -73,29 +82,50 @@ public class EvaluationReportService {
             throw new IllegalArgumentException("无权操作其他用户的面试会话");
         }
 
+        String id = session.getId();
+        return operations.execute("session:" + id, () -> cachedReport(id), () -> prepareReport(id));
+    }
+
+    private Prepared<ReportResponse> prepareReport(String sessionId) {
+        InterviewSessionEntity session = sessionRepository.findById(sessionId).orElseThrow();
         if (!"COMPLETED".equals(session.getStatus())) {
             session.setStatus("COMPLETED");
             session.setCompletedAt(LocalDateTime.now());
-            sessionRepository.save(session);
         }
 
         List<InterviewTurnEntity> answeredTurns = turnRepository.findBySessionIdOrderByTurnIndexAsc(sessionId).stream()
                 .filter(t -> t.getUserAnswer() != null && !t.getUserAnswer().isBlank())
                 .toList();
 
+        if (!answeredTurns.isEmpty() && llmService.isConfigured()) policy.admit();
         VoiceFeatureAnalyzer.VoiceMetrics voiceMetrics = aggregateVoiceMetrics(answeredTurns);
         KnowledgeBaseService.RoleRubric rubric = knowledgeBaseService.getRubric(session.getRoleCode());
 
         ReportResponse report = tryEvaluateWithLlm(session, answeredTurns, voiceMetrics, rubric)
                 .orElseGet(() -> buildHeuristicReport(session, answeredTurns, voiceMetrics, rubric));
 
-        persistReport(session, report);
-        return report;
+        return new Prepared<>(report, () -> {
+            sessionRepository.save(session);
+            persistReport(session, report);
+        });
     }
 
     public ReportResponse getReport(String sessionId) {
         if ("demo".equalsIgnoreCase(sessionId)) {
             return buildDemoReport();
+        }
+        return generateReport(sessionId);
+    }
+
+    private Optional<ReportResponse> cachedReport(String sessionId) {
+        var cached = policy.readReport(sessionId);
+        if (cached.isPresent()) {
+            try {
+                var value = objectMapper.readValue(cached.get(), ReportResponse.class);
+                if (value != null && sessionId.equals(value.sessionId())) return Optional.of(value);
+            } catch (JsonProcessingException malformed) {
+                log.warn("Invalid cached report; using database");
+            }
         }
         Optional<InterviewReportEntity> existing = reportRepository.findById(sessionId);
         if (existing.isPresent()) {
@@ -105,12 +135,14 @@ public class EvaluationReportService {
                 throw new IllegalArgumentException("无权查看其他用户的评估报告");
             }
             try {
-                return objectMapper.readValue(existing.get().getReportJson(), ReportResponse.class);
-            } catch (Exception e) {
+                var value = objectMapper.readValue(existing.get().getReportJson(), ReportResponse.class);
+                policy.rememberReport(sessionId, existing.get().getReportJson());
+                return Optional.of(value);
+            } catch (JsonProcessingException e) {
                 log.warn("Failed to deserialize cached report for {}, regenerating.", sessionId, e);
             }
         }
-        return generateReport(sessionId);
+        return Optional.empty();
     }
 
     public List<Map<String, Object>> getGrowthHistory(String roleCode) {
@@ -420,7 +452,7 @@ public class EvaluationReportService {
             entity.setCreatedAt(LocalDateTime.now());
             reportRepository.save(entity);
         } catch (Exception e) {
-            log.error("Failed to persist report for session {}", session.getId(), e);
+            throw new IllegalStateException("报告保存失败，请稍后重试。", e);
         }
     }
 

@@ -37,6 +37,10 @@ public class DashScopeLlmService {
     @Value("${app.dashscope.embedding-model:text-embedding-v3}")
     private String embeddingModel;
 
+    public String embeddingModelName() {
+        return embeddingModel;
+    }
+
     public boolean isConfigured() {
         return apiKey != null && !apiKey.isBlank();
     }
